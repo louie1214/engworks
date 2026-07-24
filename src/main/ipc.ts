@@ -1,0 +1,262 @@
+import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { writeFile } from 'fs/promises'
+import { IPC } from '@shared/ipc'
+import type {
+  BillingCodeCreateInput,
+  BillingCodeUpdateInput,
+  NoteCreateInput,
+  NoteUpdateInput,
+  ProjectCreateInput,
+  ProjectGroupCreateInput,
+  ProjectGroupUpdateInput,
+  ProjectUpdateInput,
+  TaskCreateInput,
+  TaskUpdateInput,
+  TimeEntryAddInput,
+  TimeEntrySetInput
+} from '@shared/models'
+import {
+  createProject,
+  deleteProject,
+  listProjects,
+  reorderProjects,
+  updateProject
+} from './db/projects.repo'
+import {
+  createProjectGroup,
+  deleteProjectGroup,
+  listProjectGroups,
+  reorderProjectGroups,
+  updateProjectGroup
+} from './db/projectGroups.repo'
+import {
+  createTask,
+  deleteTask,
+  listTasks,
+  reorderTasks,
+  updateTask
+} from './db/tasks.repo'
+import { createNote, deleteNote, listNotes, reorderNotes, updateNote } from './db/notes.repo'
+import { listDocuments } from './db/documents.repo'
+import {
+  importDocument,
+  openDocument,
+  removeDocument,
+  revealProjectDocuments
+} from './services/documentStorage'
+import {
+  createBillingCode,
+  deleteBillingCode,
+  listAllBillingCodes,
+  listBillingCodesByProject,
+  updateBillingCode
+} from './db/billingCodes.repo'
+import { addTimeEntry, listTimeEntriesInRange, setTimeEntry } from './db/timeEntries.repo'
+import * as git from './services/git'
+import * as system from './services/system'
+import * as integrations from './services/integrations'
+import type { BitbucketCreatePrInput, IntegrationConfig, IntegrationService } from '@shared/models'
+
+export function registerIpcHandlers(): void {
+  // ---- Projects ----
+  ipcMain.handle(IPC.projectsList, () => listProjects())
+  ipcMain.handle(IPC.projectsCreate, (_e, input: ProjectCreateInput) => createProject(input))
+  ipcMain.handle(IPC.projectsUpdate, (_e, id: string, patch: ProjectUpdateInput) =>
+    updateProject(id, patch)
+  )
+  ipcMain.handle(IPC.projectsDelete, (_e, id: string) => deleteProject(id))
+  ipcMain.handle(IPC.projectsReorder, (_e, ids: string[]) => reorderProjects(ids))
+
+  // ---- Project groups ----
+  ipcMain.handle(IPC.projectGroupsList, () => listProjectGroups())
+  ipcMain.handle(IPC.projectGroupsCreate, (_e, input: ProjectGroupCreateInput) =>
+    createProjectGroup(input)
+  )
+  ipcMain.handle(IPC.projectGroupsUpdate, (_e, id: string, patch: ProjectGroupUpdateInput) =>
+    updateProjectGroup(id, patch)
+  )
+  ipcMain.handle(IPC.projectGroupsDelete, (_e, id: string) => deleteProjectGroup(id))
+  ipcMain.handle(IPC.projectGroupsReorder, (_e, ids: string[]) => reorderProjectGroups(ids))
+
+  // ---- Tasks ----
+  ipcMain.handle(IPC.tasksList, (_e, projectId: string) => listTasks(projectId))
+  ipcMain.handle(IPC.tasksCreate, (_e, input: TaskCreateInput) => createTask(input))
+  ipcMain.handle(IPC.tasksUpdate, (_e, id: string, patch: TaskUpdateInput) => updateTask(id, patch))
+  ipcMain.handle(IPC.tasksDelete, (_e, id: string) => deleteTask(id))
+  ipcMain.handle(IPC.tasksReorder, (_e, ids: string[]) => reorderTasks(ids))
+
+  // ---- Notes ----
+  ipcMain.handle(IPC.notesList, (_e, projectId: string) => listNotes(projectId))
+  ipcMain.handle(IPC.notesCreate, (_e, input: NoteCreateInput) => createNote(input))
+  ipcMain.handle(IPC.notesUpdate, (_e, id: string, patch: NoteUpdateInput) => updateNote(id, patch))
+  ipcMain.handle(IPC.notesDelete, (_e, id: string) => deleteNote(id))
+  ipcMain.handle(IPC.notesReorder, (_e, ids: string[]) => reorderNotes(ids))
+
+  // ---- Documents ----
+  ipcMain.handle(IPC.documentsList, (_e, projectId: string) => listDocuments(projectId))
+  ipcMain.handle(IPC.documentsImport, async (e, projectId: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
+    const result = await dialog.showOpenDialog(win!, {
+      properties: ['openFile', 'multiSelections']
+    })
+    if (result.canceled) return []
+    const imported = []
+    for (const filePath of result.filePaths) {
+      imported.push(await importDocument(projectId, filePath))
+    }
+    return imported
+  })
+  ipcMain.handle(IPC.documentsImportPaths, async (_e, projectId: string, paths: string[]) => {
+    const imported = []
+    for (const filePath of paths) {
+      try {
+        imported.push(await importDocument(projectId, filePath))
+      } catch {
+        // Skip anything that can't be copied (e.g. a dropped folder).
+      }
+    }
+    return imported
+  })
+  ipcMain.handle(IPC.documentsOpen, (_e, id: string) => openDocument(id))
+  ipcMain.handle(IPC.documentsRevealFolder, (_e, projectId: string) => revealProjectDocuments(projectId))
+  ipcMain.handle(IPC.documentsDelete, (_e, id: string) => removeDocument(id))
+
+  // ---- Billing codes ----
+  ipcMain.handle(IPC.billingCodesListAll, () => listAllBillingCodes())
+  ipcMain.handle(IPC.billingCodesListByProject, (_e, projectId: string) =>
+    listBillingCodesByProject(projectId)
+  )
+  ipcMain.handle(IPC.billingCodesCreate, (_e, input: BillingCodeCreateInput) =>
+    createBillingCode(input)
+  )
+  ipcMain.handle(IPC.billingCodesUpdate, (_e, id: string, patch: BillingCodeUpdateInput) =>
+    updateBillingCode(id, patch)
+  )
+  ipcMain.handle(IPC.billingCodesDelete, (_e, id: string) => deleteBillingCode(id))
+
+  // ---- Time entries ----
+  ipcMain.handle(IPC.timeEntriesListRange, (_e, start: string, end: string) =>
+    listTimeEntriesInRange(start, end)
+  )
+  ipcMain.handle(IPC.timeEntriesSet, (_e, input: TimeEntrySetInput) => setTimeEntry(input))
+  ipcMain.handle(IPC.timeEntriesAdd, (_e, input: TimeEntryAddInput) => addTimeEntry(input))
+
+  // ---- Git ----
+  ipcMain.handle(IPC.gitPickFolder, async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
+    const result = await dialog.showOpenDialog(win!, { properties: ['openDirectory'] })
+    return result.canceled ? null : (result.filePaths[0] ?? null)
+  })
+  ipcMain.handle(IPC.gitClone, (_e, url: string, parentDir: string) => git.clone(url, parentDir))
+  ipcMain.handle(IPC.gitIsRepo, (_e, path: string) => git.isGitRepo(path))
+  ipcMain.handle(IPC.gitStatus, (_e, path: string) => git.status(path))
+  ipcMain.handle(IPC.gitLog, (_e, path: string, limit?: number) => git.log(path, limit))
+  ipcMain.handle(IPC.gitGraph, (_e, path: string, limit?: number) => git.graph(path, limit))
+  ipcMain.handle(IPC.gitStage, (_e, path: string, files: string[]) => git.stage(path, files))
+  ipcMain.handle(IPC.gitUnstage, (_e, path: string, files: string[]) => git.unstage(path, files))
+  ipcMain.handle(IPC.gitCommit, (_e, path: string, message: string) => git.commit(path, message))
+  ipcMain.handle(IPC.gitFetch, (_e, path: string) => git.fetch(path))
+  ipcMain.handle(IPC.gitPull, (_e, path: string) => git.pull(path))
+  ipcMain.handle(IPC.gitPush, (_e, path: string) => git.push(path))
+  ipcMain.handle(IPC.gitPublishBranch, (_e, path: string, remote: string, branch: string) =>
+    git.publishBranch(path, remote, branch)
+  )
+  ipcMain.handle(IPC.gitCheckout, (_e, path: string, branch: string) => git.checkout(path, branch))
+  ipcMain.handle(IPC.gitCheckoutRemote, (_e, path: string, remoteRef: string) =>
+    git.checkoutRemote(path, remoteRef)
+  )
+  ipcMain.handle(IPC.gitCreateBranch, (_e, path: string, name: string) => git.createBranch(path, name))
+  ipcMain.handle(IPC.gitDeleteBranch, (_e, path: string, name: string) => git.deleteBranch(path, name))
+  ipcMain.handle(IPC.gitCommitDetail, (_e, path: string, hash: string) => git.commitDetail(path, hash))
+  ipcMain.handle(IPC.gitFileDiff, (_e, path: string, hash: string, file: string) =>
+    git.fileDiff(path, hash, file)
+  )
+  ipcMain.handle(IPC.gitWorkingDiff, (_e, path: string, file: string, staged: boolean, untracked: boolean) =>
+    git.workingDiff(path, file, staged, untracked)
+  )
+  ipcMain.handle(IPC.gitReset, (_e, path: string, hash: string, mode: 'soft' | 'mixed' | 'hard') =>
+    git.resetTo(path, hash, mode)
+  )
+  ipcMain.handle(IPC.gitDiscardFile, (_e, path: string, file: string, untracked: boolean) =>
+    git.discardFile(path, file, untracked)
+  )
+  ipcMain.handle(IPC.gitStashPush, (_e, path: string, message: string) => git.stashPush(path, message))
+  ipcMain.handle(IPC.gitStashList, (_e, path: string) => git.stashList(path))
+  ipcMain.handle(IPC.gitStashApply, (_e, path: string, index: number, pop: boolean) =>
+    git.stashApply(path, index, pop)
+  )
+  ipcMain.handle(IPC.gitStashDrop, (_e, path: string, index: number) => git.stashDrop(path, index))
+
+  // ---- System / external tools ----
+  ipcMain.handle(IPC.sysOpenEditor, (_e, path: string) => system.openInEditor(path))
+  ipcMain.handle(IPC.sysRevealFolder, (_e, path: string) => system.revealFolder(path))
+  ipcMain.handle(IPC.sysOpenTerminal, (_e, path: string) => system.openTerminal(path))
+
+  // ---- Integrations (Jira / Bitbucket) ----
+  ipcMain.handle(IPC.integrationsGetConfig, () => integrations.publicConfig())
+  ipcMain.handle(IPC.integrationsSaveConfig, (_e, service: IntegrationService, config: IntegrationConfig) =>
+    integrations.saveConfig(service, config)
+  )
+  ipcMain.handle(IPC.integrationsClearConfig, (_e, service: IntegrationService) =>
+    integrations.removeConfig(service)
+  )
+  ipcMain.handle(IPC.integrationsTest, (_e, service: IntegrationService) =>
+    integrations.testConnection(service)
+  )
+  ipcMain.handle(IPC.jiraMyIssues, (_e, projectKey?: string | null) =>
+    integrations.jiraMyIssues(projectKey)
+  )
+  ipcMain.handle(IPC.jiraIssueDetail, (_e, key: string) => integrations.jiraIssueDetail(key))
+  ipcMain.handle(IPC.jiraTransitions, (_e, key: string) => integrations.jiraTransitions(key))
+  ipcMain.handle(IPC.jiraTransition, (_e, key: string, transitionId: string) =>
+    integrations.jiraTransition(key, transitionId)
+  )
+  ipcMain.handle(IPC.jiraComments, (_e, key: string) => integrations.jiraComments(key))
+  ipcMain.handle(IPC.jiraAddComment, (_e, key: string, body: string) =>
+    integrations.jiraAddComment(key, body)
+  )
+  ipcMain.handle(IPC.jiraProjectIssueTypes, (_e, projectKey: string) =>
+    integrations.jiraProjectIssueTypes(projectKey)
+  )
+  ipcMain.handle(
+    IPC.jiraCreateIssue,
+    (
+      _e,
+      projectKey: string,
+      input: { summary: string; description: string; issueTypeId: string; assignToMe?: boolean }
+    ) => integrations.jiraCreateIssue(projectKey, input)
+  )
+  ipcMain.handle(IPC.bitbucketPrs, (_e, namespace: string, slug: string) =>
+    integrations.bitbucketOpenPrs(namespace, slug)
+  )
+  ipcMain.handle(IPC.bitbucketPrDetail, (_e, namespace: string, slug: string, id: number) =>
+    integrations.bitbucketPrDetail(namespace, slug, id)
+  )
+  ipcMain.handle(IPC.bitbucketPrDiff, (_e, namespace: string, slug: string, id: number) =>
+    integrations.bitbucketPrDiff(namespace, slug, id)
+  )
+  ipcMain.handle(IPC.bitbucketBranches, (_e, namespace: string, slug: string) =>
+    integrations.bitbucketBranches(namespace, slug)
+  )
+  ipcMain.handle(IPC.bitbucketCreatePr, (_e, namespace: string, slug: string, input: BitbucketCreatePrInput) =>
+    integrations.bitbucketCreatePr(namespace, slug, input)
+  )
+  ipcMain.handle(IPC.bitbucketApprovePr, (_e, namespace: string, slug: string, id: number) =>
+    integrations.bitbucketApprovePr(namespace, slug, id)
+  )
+  ipcMain.handle(IPC.bitbucketMergePr, (_e, namespace: string, slug: string, id: number, version: number | null) =>
+    integrations.bitbucketMergePr(namespace, slug, id, version)
+  )
+
+  // ---- Export ----
+  ipcMain.handle(IPC.exportCsv, async (e, defaultName: string, content: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
+    const result = await dialog.showSaveDialog(win!, {
+      defaultPath: defaultName,
+      filters: [{ name: 'CSV', extensions: ['csv'] }]
+    })
+    if (result.canceled || !result.filePath) return ''
+    await writeFile(result.filePath, content, 'utf-8')
+    return result.filePath
+  })
+}

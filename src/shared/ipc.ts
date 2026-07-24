@@ -1,0 +1,261 @@
+import type {
+  BillingCode,
+  BillingCodeCreateInput,
+  BillingCodeUpdateInput,
+  Document,
+  Note,
+  NoteCreateInput,
+  NoteUpdateInput,
+  Project,
+  ProjectCreateInput,
+  ProjectGroup,
+  ProjectGroupCreateInput,
+  ProjectGroupUpdateInput,
+  ProjectUpdateInput,
+  Task,
+  TaskCreateInput,
+  TaskUpdateInput,
+  TimeEntry,
+  TimeEntryAddInput,
+  TimeEntrySetInput,
+  GitStatus,
+  GitCommit,
+  GitGraphCommit,
+  GitCommitDetail,
+  GitCloneResult,
+  GitResetMode,
+  GitResult,
+  GitStash,
+  IntegrationConfig,
+  IntegrationsPublic,
+  IntegrationService,
+  ConnectionResult,
+  JiraIssue,
+  JiraIssueDetail,
+  JiraTransition,
+  JiraComment,
+  JiraIssueType,
+  JiraCreateResult,
+  BitbucketPr,
+  BitbucketPrDetail,
+  BitbucketCreatePrInput
+} from './models'
+
+/** IPC channel names. Keep in sync with handlers (main) and the preload bridge. */
+export const IPC = {
+  projectsList: 'projects:list',
+  projectsCreate: 'projects:create',
+  projectsUpdate: 'projects:update',
+  projectsDelete: 'projects:delete',
+  projectsReorder: 'projects:reorder',
+
+  projectGroupsList: 'projectGroups:list',
+  projectGroupsCreate: 'projectGroups:create',
+  projectGroupsUpdate: 'projectGroups:update',
+  projectGroupsDelete: 'projectGroups:delete',
+  projectGroupsReorder: 'projectGroups:reorder',
+
+  tasksList: 'tasks:list',
+  tasksCreate: 'tasks:create',
+  tasksUpdate: 'tasks:update',
+  tasksDelete: 'tasks:delete',
+  tasksReorder: 'tasks:reorder',
+
+  notesList: 'notes:list',
+  notesCreate: 'notes:create',
+  notesUpdate: 'notes:update',
+  notesDelete: 'notes:delete',
+  notesReorder: 'notes:reorder',
+
+  documentsList: 'documents:list',
+  documentsImport: 'documents:import',
+  documentsImportPaths: 'documents:importPaths',
+  documentsOpen: 'documents:open',
+  documentsRevealFolder: 'documents:revealFolder',
+  documentsDelete: 'documents:delete',
+
+  billingCodesListAll: 'billingCodes:listAll',
+  billingCodesListByProject: 'billingCodes:listByProject',
+  billingCodesCreate: 'billingCodes:create',
+  billingCodesUpdate: 'billingCodes:update',
+  billingCodesDelete: 'billingCodes:delete',
+
+  timeEntriesListRange: 'timeEntries:listRange',
+  timeEntriesSet: 'timeEntries:set',
+  timeEntriesAdd: 'timeEntries:add',
+
+  exportCsv: 'export:csv',
+
+  gitPickFolder: 'git:pickFolder',
+  gitClone: 'git:clone',
+  gitIsRepo: 'git:isRepo',
+  gitStatus: 'git:status',
+  gitLog: 'git:log',
+  gitGraph: 'git:graph',
+  gitStage: 'git:stage',
+  gitUnstage: 'git:unstage',
+  gitCommit: 'git:commit',
+  gitFetch: 'git:fetch',
+  gitPull: 'git:pull',
+  gitPush: 'git:push',
+  gitPublishBranch: 'git:publishBranch',
+  gitCheckout: 'git:checkout',
+  gitCheckoutRemote: 'git:checkoutRemote',
+  gitCreateBranch: 'git:createBranch',
+  gitDeleteBranch: 'git:deleteBranch',
+  gitCommitDetail: 'git:commitDetail',
+  gitFileDiff: 'git:fileDiff',
+  gitWorkingDiff: 'git:workingDiff',
+  gitReset: 'git:reset',
+  gitDiscardFile: 'git:discardFile',
+  gitStashPush: 'git:stashPush',
+  gitStashList: 'git:stashList',
+  gitStashApply: 'git:stashApply',
+  gitStashDrop: 'git:stashDrop',
+
+  sysOpenEditor: 'sys:openEditor',
+  sysRevealFolder: 'sys:revealFolder',
+  sysOpenTerminal: 'sys:openTerminal',
+
+  integrationsGetConfig: 'integrations:getConfig',
+  integrationsSaveConfig: 'integrations:saveConfig',
+  integrationsClearConfig: 'integrations:clearConfig',
+  integrationsTest: 'integrations:test',
+  jiraMyIssues: 'integrations:jiraMyIssues',
+  jiraIssueDetail: 'integrations:jiraIssueDetail',
+  jiraTransitions: 'integrations:jiraTransitions',
+  jiraTransition: 'integrations:jiraTransition',
+  jiraComments: 'integrations:jiraComments',
+  jiraAddComment: 'integrations:jiraAddComment',
+  jiraProjectIssueTypes: 'integrations:jiraProjectIssueTypes',
+  jiraCreateIssue: 'integrations:jiraCreateIssue',
+  bitbucketPrs: 'integrations:bitbucketPrs',
+  bitbucketPrDetail: 'integrations:bitbucketPrDetail',
+  bitbucketPrDiff: 'integrations:bitbucketPrDiff',
+  bitbucketBranches: 'integrations:bitbucketBranches',
+  bitbucketCreatePr: 'integrations:bitbucketCreatePr',
+  bitbucketApprovePr: 'integrations:bitbucketApprovePr',
+  bitbucketMergePr: 'integrations:bitbucketMergePr'
+} as const
+
+/**
+ * The typed surface exposed to the renderer as `window.api`.
+ * The renderer imports this type only; the implementation lives in preload.
+ */
+export interface Api {
+  projects: {
+    list(): Promise<Project[]>
+    create(input: ProjectCreateInput): Promise<Project>
+    update(id: string, patch: ProjectUpdateInput): Promise<Project | null>
+    delete(id: string): Promise<void>
+    reorder(ids: string[]): Promise<void>
+  }
+  projectGroups: {
+    list(): Promise<ProjectGroup[]>
+    create(input: ProjectGroupCreateInput): Promise<ProjectGroup>
+    update(id: string, patch: ProjectGroupUpdateInput): Promise<ProjectGroup | null>
+    delete(id: string): Promise<void>
+    reorder(ids: string[]): Promise<void>
+  }
+  tasks: {
+    list(projectId: string): Promise<Task[]>
+    create(input: TaskCreateInput): Promise<Task>
+    update(id: string, patch: TaskUpdateInput): Promise<Task | null>
+    delete(id: string): Promise<void>
+    reorder(ids: string[]): Promise<void>
+  }
+  notes: {
+    list(projectId: string): Promise<Note[]>
+    create(input: NoteCreateInput): Promise<Note>
+    update(id: string, patch: NoteUpdateInput): Promise<Note | null>
+    delete(id: string): Promise<void>
+    reorder(ids: string[]): Promise<void>
+  }
+  documents: {
+    list(projectId: string): Promise<Document[]>
+    /** Opens a native file picker and imports the chosen files. Returns imported docs. */
+    import(projectId: string): Promise<Document[]>
+    /** Imports files by absolute path (e.g. from a drag-and-drop). Returns imported docs. */
+    importPaths(projectId: string, paths: string[]): Promise<Document[]>
+    /** Opens the document with the OS default handler. Returns an error string, or '' on success. */
+    open(id: string): Promise<string>
+    /** Opens the project's document folder in the OS file manager. Returns an error string, or '' on success. */
+    revealFolder(projectId: string): Promise<string>
+    delete(id: string): Promise<void>
+  }
+  /** Resolve the absolute path of a dropped File (Electron webUtils). Pass a DOM File. */
+  getPathForFile(file: unknown): string
+  billingCodes: {
+    listAll(): Promise<BillingCode[]>
+    listByProject(projectId: string): Promise<BillingCode[]>
+    create(input: BillingCodeCreateInput): Promise<BillingCode>
+    update(id: string, patch: BillingCodeUpdateInput): Promise<BillingCode | null>
+    delete(id: string): Promise<void>
+  }
+  timeEntries: {
+    listRange(startDate: string, endDate: string): Promise<TimeEntry[]>
+    set(input: TimeEntrySetInput): Promise<TimeEntry | null>
+    add(input: TimeEntryAddInput): Promise<TimeEntry | null>
+  }
+  /** Save arbitrary text to a file the user picks. Returns the path written, or '' if cancelled. */
+  exportCsv(defaultName: string, content: string): Promise<string>
+  git: {
+    /** Open a folder picker; returns the chosen absolute path, or null if cancelled. */
+    pickFolder(): Promise<string | null>
+    /** Clone `url` into a new folder under `parentDir`. */
+    clone(url: string, parentDir: string): Promise<GitCloneResult>
+    isRepo(path: string): Promise<boolean>
+    status(path: string): Promise<GitStatus>
+    log(path: string, limit?: number): Promise<GitCommit[]>
+    graph(path: string, limit?: number): Promise<GitGraphCommit[]>
+    stage(path: string, files: string[]): Promise<GitResult>
+    unstage(path: string, files: string[]): Promise<GitResult>
+    commit(path: string, message: string): Promise<GitResult>
+    fetch(path: string): Promise<GitResult>
+    pull(path: string): Promise<GitResult>
+    push(path: string): Promise<GitResult>
+    publishBranch(path: string, remote: string, branch: string): Promise<GitResult>
+    checkout(path: string, branch: string): Promise<GitResult>
+    checkoutRemote(path: string, remoteRef: string): Promise<GitResult>
+    createBranch(path: string, name: string): Promise<GitResult>
+    deleteBranch(path: string, name: string): Promise<GitResult>
+    commitDetail(path: string, hash: string): Promise<GitCommitDetail | null>
+    fileDiff(path: string, hash: string, file: string): Promise<string>
+    workingDiff(path: string, file: string, staged: boolean, untracked: boolean): Promise<string>
+    reset(path: string, hash: string, mode: GitResetMode): Promise<GitResult>
+    discardFile(path: string, file: string, untracked: boolean): Promise<GitResult>
+    stashPush(path: string, message: string): Promise<GitResult>
+    stashList(path: string): Promise<GitStash[]>
+    stashApply(path: string, index: number, pop: boolean): Promise<GitResult>
+    stashDrop(path: string, index: number): Promise<GitResult>
+  }
+  system: {
+    openInEditor(path: string): Promise<GitResult>
+    revealFolder(path: string): Promise<GitResult>
+    openTerminal(path: string): Promise<GitResult>
+  }
+  integrations: {
+    getConfig(): Promise<IntegrationsPublic>
+    saveConfig(service: IntegrationService, config: IntegrationConfig): Promise<void>
+    clearConfig(service: IntegrationService): Promise<void>
+    test(service: IntegrationService): Promise<ConnectionResult>
+    jiraIssues(projectKey?: string | null): Promise<JiraIssue[]>
+    jiraIssueDetail(key: string): Promise<JiraIssueDetail>
+    jiraTransitions(key: string): Promise<JiraTransition[]>
+    jiraTransition(key: string, transitionId: string): Promise<ConnectionResult>
+    jiraComments(key: string): Promise<JiraComment[]>
+    jiraAddComment(key: string, body: string): Promise<ConnectionResult>
+    jiraProjectIssueTypes(projectKey: string): Promise<JiraIssueType[]>
+    jiraCreateIssue(
+      projectKey: string,
+      input: { summary: string; description: string; issueTypeId: string; assignToMe?: boolean }
+    ): Promise<JiraCreateResult>
+    bitbucketPrs(namespace: string, slug: string): Promise<BitbucketPr[]>
+    bitbucketPrDetail(namespace: string, slug: string, id: number): Promise<BitbucketPrDetail>
+    bitbucketPrDiff(namespace: string, slug: string, id: number): Promise<string>
+    bitbucketBranches(namespace: string, slug: string): Promise<string[]>
+    bitbucketCreatePr(namespace: string, slug: string, input: BitbucketCreatePrInput): Promise<ConnectionResult>
+    bitbucketApprovePr(namespace: string, slug: string, id: number): Promise<ConnectionResult>
+    bitbucketMergePr(namespace: string, slug: string, id: number, version: number | null): Promise<ConnectionResult>
+  }
+}

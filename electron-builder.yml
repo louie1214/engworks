@@ -1,0 +1,24 @@
+appId: com.lmancone.projecttracker
+productName: Project Tracker
+directories:
+  buildResources: build
+  output: dist
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintrc,.prettierrc,tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{drizzle.config.ts,tailwind.config.js,postcss.config.js}'
+asarUnpack:
+  - resources/**
+  - '**/*.node'
+mac:
+  target:
+    - dmg
+  category: public.app-category.productivity
+win:
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
