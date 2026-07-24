@@ -1,6 +1,6 @@
 {
   "name": "project-tracker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Local-first desktop app for tracking development and network-engineering projects",
   "main": "./out/main/index.js",
   "author": "Louis Mancone",
