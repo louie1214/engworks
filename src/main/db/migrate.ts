@@ -205,6 +205,12 @@ const MIGRATIONS: Migration[] = [
       `CREATE INDEX IF NOT EXISTS idx_canvas_nodes_board ON canvas_nodes(board_id)`,
       `CREATE INDEX IF NOT EXISTS idx_canvas_edges_board ON canvas_edges(board_id)`
     ]
+  },
+  {
+    // The email-capture feature (its 0012 create migration) was tried and removed before being
+    // committed; this drops the table for any dev DB that already ran that create.
+    id: '0013_drop_emails',
+    statements: [`DROP TABLE IF EXISTS emails`]
   }
 ]
 
