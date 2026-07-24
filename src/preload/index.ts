@@ -131,7 +131,17 @@ const api: Api = {
     bitbucketMergePr: (namespace, slug, id, version) =>
       ipcRenderer.invoke(IPC.bitbucketMergePr, namespace, slug, id, version)
   },
-  getPathForFile: (file) => webUtils.getPathForFile(file as Parameters<typeof webUtils.getPathForFile>[0])
+  getPathForFile: (file) => webUtils.getPathForFile(file as Parameters<typeof webUtils.getPathForFile>[0]),
+  updates: {
+    onStatus: (cb) => {
+      const handler = (_e: unknown, status: Parameters<typeof cb>[0]): void => cb(status)
+      ipcRenderer.on(IPC.updateStatus, handler)
+      return () => ipcRenderer.removeListener(IPC.updateStatus, handler)
+    },
+    download: () => ipcRenderer.invoke(IPC.updateDownload),
+    install: () => ipcRenderer.invoke(IPC.updateInstall),
+    check: () => ipcRenderer.invoke(IPC.updateCheck)
+  }
 }
 
 contextBridge.exposeInMainWorld('api', api)

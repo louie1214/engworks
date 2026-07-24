@@ -129,6 +129,15 @@ export type ProjectUpdateInput = Partial<
   >
 >
 
+// ---- App updates ----
+
+export type UpdateStatus =
+  | { state: 'none' }
+  | { state: 'available'; version: string }
+  | { state: 'downloading'; percent: number }
+  | { state: 'ready'; version: string }
+  | { state: 'error'; message: string }
+
 // ---- Board (mindmap canvas) ----
 
 export type CanvasShape = 'rect' | 'rounded' | 'diamond' | 'ellipse' | 'parallelogram'

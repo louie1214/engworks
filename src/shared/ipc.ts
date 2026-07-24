@@ -7,6 +7,7 @@ import type {
   CanvasEdge,
   CanvasNodeCreateInput,
   CanvasNodeUpdateInput,
+  UpdateStatus,
   Document,
   Note,
   NoteCreateInput,
@@ -90,6 +91,11 @@ export const IPC = {
   timeEntriesAdd: 'timeEntries:add',
 
   exportCsv: 'export:csv',
+
+  updateStatus: 'update:status',
+  updateInstall: 'update:install',
+  updateCheck: 'update:check',
+  updateDownload: 'update:download',
 
   canvasListBoards: 'canvas:listBoards',
   canvasEnsureBoards: 'canvas:ensureBoards',
@@ -204,6 +210,16 @@ export interface Api {
   }
   /** Resolve the absolute path of a dropped File (Electron webUtils). Pass a DOM File. */
   getPathForFile(file: unknown): string
+  updates: {
+    /** Subscribe to auto-update status; returns an unsubscribe function. */
+    onStatus(cb: (status: UpdateStatus) => void): () => void
+    /** Start downloading an available update (user-initiated). */
+    download(): Promise<void>
+    /** Quit and install a downloaded update. */
+    install(): Promise<void>
+    /** Manually trigger an update check. */
+    check(): Promise<void>
+  }
   billingCodes: {
     listAll(): Promise<BillingCode[]>
     listByProject(projectId: string): Promise<BillingCode[]>

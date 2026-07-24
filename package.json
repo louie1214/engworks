@@ -12,12 +12,14 @@
     "dist": "electron-vite build && electron-builder",
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:win": "electron-vite build && electron-builder --win",
+    "release": "electron-vite build && electron-builder --publish always",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",
     "drizzle-orm": "^0.38.4",
+    "electron-updater": "^6.8.9",
     "uuid": "^11.0.5"
   },
   "devDependencies": {

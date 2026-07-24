@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useStore, type Tab } from './store'
 import { Sidebar } from './components/Sidebar'
+import { UpdateBanner } from './components/UpdateBanner'
 import { TasksView } from './features/tasks/TasksView'
 import { NotesView } from './features/notes/NotesView'
 import { DocumentsView } from './features/documents/DocumentsView'
@@ -42,6 +43,7 @@ export default function App(): JSX.Element {
 
   return (
     <div className="flex h-full bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">
+      <UpdateBanner />
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col">
         {loading ? (

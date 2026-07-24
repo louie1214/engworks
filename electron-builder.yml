@@ -8,13 +8,15 @@ files:
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintrc,.prettierrc,tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
-  - '!{drizzle.config.ts,tailwind.config.js,postcss.config.js}'
+  - '!{drizzle.config.ts,tailwind.config.js,postcss.config.mjs}'
 asarUnpack:
   - resources/**
   - '**/*.node'
 mac:
+  # dmg for install; zip is required for electron-updater (Squirrel.Mac) auto-update.
   target:
     - dmg
+    - zip
   category: public.app-category.productivity
 win:
   target:
@@ -22,3 +24,7 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+publish:
+  provider: github
+  owner: louis-mancone_cox
+  repo: cbe_engworks

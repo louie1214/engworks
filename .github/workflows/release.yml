@@ -1,0 +1,43 @@
+name: Release
+
+# Build Mac + Windows installers and publish them to a GitHub Release
+# whenever a version tag (v*) is pushed. electron-updater reads the
+# generated latest.yml / latest-mac.yml from the release to auto-update clients.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build & publish
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No code-signing certs yet — skip auto-discovery so builds don't fail
+          # looking for an identity in the CI keychain.
+          CSC_IDENTITY_AUTO_DISCOVERY: false

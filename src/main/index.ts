@@ -3,6 +3,7 @@ import { join } from 'path'
 import { closeDb } from './db/client'
 import { runMigrations } from './db/migrate'
 import { registerIpcHandlers } from './ipc'
+import { initAutoUpdater } from './services/updater'
 
 const isDev = !app.isPackaged
 
@@ -24,6 +25,8 @@ function createWindow(): void {
   })
 
   win.on('ready-to-show', () => win.show())
+
+  initAutoUpdater(win)
 
   // Open external links in the OS browser rather than a new Electron window.
   win.webContents.setWindowOpenHandler(({ url }) => {
