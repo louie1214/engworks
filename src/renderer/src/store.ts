@@ -10,7 +10,7 @@ import type {
 } from '@shared/models'
 import { todayStr } from './features/time/dateUtils'
 
-export type Tab = 'tasks' | 'notes' | 'documents' | 'time' | 'git' | 'issues' | 'prs'
+export type Tab = 'tasks' | 'notes' | 'documents' | 'board' | 'time' | 'git' | 'issues' | 'prs'
 /** Which top-level surface the main pane shows. */
 export type View = 'project' | 'timesheet'
 

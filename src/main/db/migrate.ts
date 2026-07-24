@@ -148,6 +148,63 @@ const MIGRATIONS: Migration[] = [
     // Phase 3: link a task to a Jira issue.
     id: '0008_task_jira_issue',
     statements: [`ALTER TABLE tasks ADD COLUMN jira_issue_key TEXT`]
+  },
+  {
+    // Phase 4: per-project brainstorming board (mindmap canvas).
+    id: '0009_canvas',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS canvas_nodes (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id),
+        text TEXT NOT NULL DEFAULT '',
+        x REAL NOT NULL DEFAULT 0,
+        y REAL NOT NULL DEFAULT 0,
+        color TEXT NOT NULL DEFAULT '#6366f1',
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        deleted_at INTEGER
+      )`,
+      `CREATE TABLE IF NOT EXISTS canvas_edges (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id),
+        from_node_id TEXT NOT NULL,
+        to_node_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        deleted_at INTEGER
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_canvas_nodes_project ON canvas_nodes(project_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_canvas_edges_project ON canvas_edges(project_id)`
+    ]
+  },
+  {
+    // Phase 4: node size + shape for the board.
+    id: '0010_canvas_node_shape',
+    statements: [
+      `ALTER TABLE canvas_nodes ADD COLUMN width REAL NOT NULL DEFAULT 180`,
+      `ALTER TABLE canvas_nodes ADD COLUMN height REAL NOT NULL DEFAULT 64`,
+      `ALTER TABLE canvas_nodes ADD COLUMN shape TEXT NOT NULL DEFAULT 'rounded'`
+    ]
+  },
+  {
+    // Phase 4: multiple boards per project.
+    id: '0011_boards',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS boards (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id),
+        name TEXT NOT NULL DEFAULT 'Board',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        deleted_at INTEGER
+      )`,
+      `ALTER TABLE canvas_nodes ADD COLUMN board_id TEXT`,
+      `ALTER TABLE canvas_edges ADD COLUMN board_id TEXT`,
+      `CREATE INDEX IF NOT EXISTS idx_boards_project ON boards(project_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_canvas_nodes_board ON canvas_nodes(board_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_canvas_edges_board ON canvas_edges(board_id)`
+    ]
   }
 ]
 

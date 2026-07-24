@@ -52,10 +52,17 @@ import {
   updateBillingCode
 } from './db/billingCodes.repo'
 import { addTimeEntry, listTimeEntriesInRange, setTimeEntry } from './db/timeEntries.repo'
+import * as canvas from './db/canvas.repo'
 import * as git from './services/git'
 import * as system from './services/system'
 import * as integrations from './services/integrations'
-import type { BitbucketCreatePrInput, IntegrationConfig, IntegrationService } from '@shared/models'
+import type {
+  BitbucketCreatePrInput,
+  CanvasNodeCreateInput,
+  CanvasNodeUpdateInput,
+  IntegrationConfig,
+  IntegrationService
+} from '@shared/models'
 
 export function registerIpcHandlers(): void {
   // ---- Projects ----
@@ -246,6 +253,31 @@ export function registerIpcHandlers(): void {
   )
   ipcMain.handle(IPC.bitbucketMergePr, (_e, namespace: string, slug: string, id: number, version: number | null) =>
     integrations.bitbucketMergePr(namespace, slug, id, version)
+  )
+
+  // ---- Board (canvas) ----
+  ipcMain.handle(IPC.canvasListBoards, (_e, projectId: string) => canvas.listBoards(projectId))
+  ipcMain.handle(IPC.canvasEnsureBoards, (_e, projectId: string) => canvas.ensureBoards(projectId))
+  ipcMain.handle(IPC.canvasCreateBoard, (_e, projectId: string, name: string) =>
+    canvas.createBoard(projectId, name)
+  )
+  ipcMain.handle(IPC.canvasRenameBoard, (_e, id: string, name: string) => canvas.renameBoard(id, name))
+  ipcMain.handle(IPC.canvasDeleteBoard, (_e, id: string) => canvas.deleteBoard(id))
+  ipcMain.handle(IPC.canvasNodes, (_e, boardId: string) => canvas.listNodes(boardId))
+  ipcMain.handle(IPC.canvasEdges, (_e, boardId: string) => canvas.listEdges(boardId))
+  ipcMain.handle(IPC.canvasCreateNode, (_e, input: CanvasNodeCreateInput) => canvas.createNode(input))
+  ipcMain.handle(IPC.canvasUpdateNode, (_e, id: string, patch: CanvasNodeUpdateInput) =>
+    canvas.updateNode(id, patch)
+  )
+  ipcMain.handle(IPC.canvasDeleteNode, (_e, id: string) => canvas.deleteNode(id))
+  ipcMain.handle(IPC.canvasCreateEdge, (_e, projectId: string, boardId: string, from: string, to: string) =>
+    canvas.createEdge(projectId, boardId, from, to)
+  )
+  ipcMain.handle(IPC.canvasDeleteEdge, (_e, id: string) => canvas.deleteEdge(id))
+  ipcMain.handle(
+    IPC.canvasReplaceBoard,
+    (_e, boardId: string, nodes: import('@shared/models').CanvasNode[], edges: import('@shared/models').CanvasEdge[]) =>
+      canvas.replaceBoardContents(boardId, nodes, edges)
   )
 
   // ---- Export ----

@@ -9,10 +9,12 @@ import { ProjectTimeView } from './features/time/ProjectTimeView'
 import { GitView } from './features/git/GitView'
 import { IssuesView } from './features/integrations/IssuesView'
 import { PullRequestsView } from './features/integrations/PullRequestsView'
+import { BoardView } from './features/board/BoardView'
 
 const BASE_TABS: { id: Tab; label: string }[] = [
   { id: 'tasks', label: 'Tasks' },
   { id: 'notes', label: 'Notes' },
+  { id: 'board', label: 'Board' },
   { id: 'documents', label: 'Documents' },
   { id: 'time', label: 'Time' }
 ]
@@ -84,6 +86,7 @@ export default function App(): JSX.Element {
             <section className="min-h-0 flex-1 overflow-hidden">
               {currentTab === 'tasks' && <TasksView project={selected} />}
               {currentTab === 'notes' && <NotesView project={selected} />}
+              {currentTab === 'board' && <BoardView project={selected} />}
               {currentTab === 'documents' && <DocumentsView project={selected} />}
               {currentTab === 'time' && <ProjectTimeView project={selected} />}
               {currentTab === 'git' && <GitView project={selected} />}

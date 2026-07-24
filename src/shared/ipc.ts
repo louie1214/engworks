@@ -2,6 +2,11 @@ import type {
   BillingCode,
   BillingCodeCreateInput,
   BillingCodeUpdateInput,
+  Board,
+  CanvasNode,
+  CanvasEdge,
+  CanvasNodeCreateInput,
+  CanvasNodeUpdateInput,
   Document,
   Note,
   NoteCreateInput,
@@ -85,6 +90,20 @@ export const IPC = {
   timeEntriesAdd: 'timeEntries:add',
 
   exportCsv: 'export:csv',
+
+  canvasListBoards: 'canvas:listBoards',
+  canvasEnsureBoards: 'canvas:ensureBoards',
+  canvasCreateBoard: 'canvas:createBoard',
+  canvasRenameBoard: 'canvas:renameBoard',
+  canvasDeleteBoard: 'canvas:deleteBoard',
+  canvasNodes: 'canvas:nodes',
+  canvasEdges: 'canvas:edges',
+  canvasCreateNode: 'canvas:createNode',
+  canvasUpdateNode: 'canvas:updateNode',
+  canvasDeleteNode: 'canvas:deleteNode',
+  canvasCreateEdge: 'canvas:createEdge',
+  canvasDeleteEdge: 'canvas:deleteEdge',
+  canvasReplaceBoard: 'canvas:replaceBoard',
 
   gitPickFolder: 'git:pickFolder',
   gitClone: 'git:clone',
@@ -199,6 +218,21 @@ export interface Api {
   }
   /** Save arbitrary text to a file the user picks. Returns the path written, or '' if cancelled. */
   exportCsv(defaultName: string, content: string): Promise<string>
+  canvas: {
+    listBoards(projectId: string): Promise<Board[]>
+    ensureBoards(projectId: string): Promise<Board[]>
+    createBoard(projectId: string, name: string): Promise<Board>
+    renameBoard(id: string, name: string): Promise<void>
+    deleteBoard(id: string): Promise<void>
+    nodes(boardId: string): Promise<CanvasNode[]>
+    edges(boardId: string): Promise<CanvasEdge[]>
+    createNode(input: CanvasNodeCreateInput): Promise<CanvasNode>
+    updateNode(id: string, patch: CanvasNodeUpdateInput): Promise<void>
+    deleteNode(id: string): Promise<void>
+    createEdge(projectId: string, boardId: string, fromNodeId: string, toNodeId: string): Promise<CanvasEdge>
+    deleteEdge(id: string): Promise<void>
+    replaceBoard(boardId: string, nodes: CanvasNode[], edges: CanvasEdge[]): Promise<void>
+  }
   git: {
     /** Open a folder picker; returns the chosen absolute path, or null if cancelled. */
     pickFolder(): Promise<string | null>

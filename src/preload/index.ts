@@ -52,6 +52,23 @@ const api: Api = {
     add: (input) => ipcRenderer.invoke(IPC.timeEntriesAdd, input)
   },
   exportCsv: (defaultName, content) => ipcRenderer.invoke(IPC.exportCsv, defaultName, content),
+  canvas: {
+    listBoards: (projectId) => ipcRenderer.invoke(IPC.canvasListBoards, projectId),
+    ensureBoards: (projectId) => ipcRenderer.invoke(IPC.canvasEnsureBoards, projectId),
+    createBoard: (projectId, name) => ipcRenderer.invoke(IPC.canvasCreateBoard, projectId, name),
+    renameBoard: (id, name) => ipcRenderer.invoke(IPC.canvasRenameBoard, id, name),
+    deleteBoard: (id) => ipcRenderer.invoke(IPC.canvasDeleteBoard, id),
+    nodes: (boardId) => ipcRenderer.invoke(IPC.canvasNodes, boardId),
+    edges: (boardId) => ipcRenderer.invoke(IPC.canvasEdges, boardId),
+    createNode: (input) => ipcRenderer.invoke(IPC.canvasCreateNode, input),
+    updateNode: (id, patch) => ipcRenderer.invoke(IPC.canvasUpdateNode, id, patch),
+    deleteNode: (id) => ipcRenderer.invoke(IPC.canvasDeleteNode, id),
+    createEdge: (projectId, boardId, from, to) =>
+      ipcRenderer.invoke(IPC.canvasCreateEdge, projectId, boardId, from, to),
+    deleteEdge: (id) => ipcRenderer.invoke(IPC.canvasDeleteEdge, id),
+    replaceBoard: (boardId, nodes, edges) =>
+      ipcRenderer.invoke(IPC.canvasReplaceBoard, boardId, nodes, edges)
+  },
   git: {
     pickFolder: () => ipcRenderer.invoke(IPC.gitPickFolder),
     clone: (url, parentDir) => ipcRenderer.invoke(IPC.gitClone, url, parentDir),

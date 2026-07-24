@@ -129,6 +129,63 @@ export type ProjectUpdateInput = Partial<
   >
 >
 
+// ---- Board (mindmap canvas) ----
+
+export type CanvasShape = 'rect' | 'rounded' | 'diamond' | 'ellipse' | 'parallelogram'
+
+export interface Board {
+  id: string
+  projectId: string
+  name: string
+  sortOrder: number
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+export interface CanvasNode {
+  id: string
+  projectId: string
+  boardId: string | null
+  text: string
+  x: number
+  y: number
+  width: number
+  height: number
+  shape: CanvasShape
+  color: string
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+export interface CanvasEdge {
+  id: string
+  projectId: string
+  boardId: string | null
+  fromNodeId: string
+  toNodeId: string
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+export interface CanvasNodeCreateInput {
+  projectId: string
+  boardId: string
+  text?: string
+  x: number
+  y: number
+  width?: number
+  height?: number
+  shape?: CanvasShape
+  color?: string
+}
+
+export type CanvasNodeUpdateInput = Partial<
+  Pick<CanvasNode, 'text' | 'x' | 'y' | 'width' | 'height' | 'shape' | 'color'>
+>
+
 // ---- Git ----
 
 export interface GitFile {

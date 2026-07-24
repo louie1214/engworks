@@ -119,3 +119,44 @@ export const timeEntries = sqliteTable('time_entries', {
   note: text('note').notNull().default(''),
   ...timestamps
 })
+
+/** A named board (canvas) within a project; a project can have several. */
+export const boards = sqliteTable('boards', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id')
+    .notNull()
+    .references(() => projects.id),
+  name: text('name').notNull().default('Board'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  ...timestamps
+})
+
+/** A node on a project's brainstorming/mindmap board. */
+export const canvasNodes = sqliteTable('canvas_nodes', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id')
+    .notNull()
+    .references(() => projects.id),
+  boardId: text('board_id'),
+  text: text('text').notNull().default(''),
+  x: real('x').notNull().default(0),
+  y: real('y').notNull().default(0),
+  width: real('width').notNull().default(180),
+  height: real('height').notNull().default(64),
+  // 'rect' | 'rounded' | 'diamond' | 'ellipse' | 'parallelogram' (flowchart shapes)
+  shape: text('shape').notNull().default('rounded'),
+  color: text('color').notNull().default('#6366f1'),
+  ...timestamps
+})
+
+/** A connection between two board nodes. */
+export const canvasEdges = sqliteTable('canvas_edges', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id')
+    .notNull()
+    .references(() => projects.id),
+  boardId: text('board_id'),
+  fromNodeId: text('from_node_id').notNull(),
+  toNodeId: text('to_node_id').notNull(),
+  ...timestamps
+})
