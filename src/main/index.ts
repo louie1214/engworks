@@ -4,13 +4,16 @@ import { closeDb } from './db/client'
 import { runMigrations } from './db/migrate'
 import { registerIpcHandlers } from './ipc'
 import { initAutoUpdater } from './services/updater'
+import { loadWindowState, manageWindowState } from './services/windowState'
 
 const isDev = !app.isPackaged
 
 function createWindow(): void {
+  const state = loadWindowState()
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: state.width,
+    height: state.height,
+    ...(state.x !== undefined && state.y !== undefined ? { x: state.x, y: state.y } : {}),
     minWidth: 900,
     minHeight: 600,
     show: false,
@@ -24,8 +27,10 @@ function createWindow(): void {
     }
   })
 
+  if (state.isMaximized) win.maximize()
   win.on('ready-to-show', () => win.show())
 
+  manageWindowState(win)
   initAutoUpdater(win)
 
   // Open external links in the OS browser rather than a new Electron window.
