@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Project, Task, TaskPriority } from '@shared/models'
+import type { JiraIssue, Project, Task, TaskPriority } from '@shared/models'
 import { useStore } from '../../store'
 import { CreateJiraIssueDialog } from './CreateJiraIssueDialog'
 
@@ -43,6 +43,7 @@ export function TaskCard({
   const [dueStr, setDueStr] = useState(toDateInput(task.dueDate))
   const [jira, setJira] = useState(task.jiraIssueKey ?? '')
   const [showCreateJira, setShowCreateJira] = useState(false)
+  const [picker, setPicker] = useState<{ loading: boolean; issues: JiraIssue[] } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const priority = PRIORITY_META[task.priority]
 
@@ -53,6 +54,23 @@ export function TaskCard({
   function commitJira(): void {
     const next = jira.trim() || null
     if (next !== task.jiraIssueKey) onChange({ jiraIssueKey: next })
+  }
+
+  /** Load the current user's assigned Jira issues (scoped to the project's key when mapped). */
+  async function openPicker(): Promise<void> {
+    setPicker({ loading: true, issues: [] })
+    try {
+      const list = await window.api.integrations.jiraIssues(project.jiraProjectKey)
+      setPicker({ loading: false, issues: list })
+    } catch {
+      setPicker({ loading: false, issues: [] })
+    }
+  }
+
+  function pickIssue(key: string): void {
+    setJira(key)
+    onChange({ jiraIssueKey: key })
+    setPicker(null)
   }
 
   function commitDueDate(): void {
@@ -180,6 +198,14 @@ export function TaskCard({
               placeholder="e.g. NET-123"
               className="min-w-0 flex-1 rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
             />
+            {jiraConfigured && (
+              <button
+                onClick={() => (picker ? setPicker(null) : openPicker())}
+                className="shrink-0 rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100 dark:border-neutral-600 dark:hover:bg-neutral-700"
+              >
+                {picker ? 'Close' : 'Select…'}
+              </button>
+            )}
             {jiraConfigured && !jira.trim() && (
               <button
                 onClick={() => setShowCreateJira(true)}
@@ -189,6 +215,31 @@ export function TaskCard({
               </button>
             )}
           </div>
+          {picker && (
+            <div className="max-h-48 overflow-y-auto rounded border border-neutral-200 dark:border-neutral-700">
+              {picker.loading ? (
+                <div className="px-2 py-2 text-xs text-neutral-400">Loading your Jira issues…</div>
+              ) : picker.issues.length === 0 ? (
+                <div className="px-2 py-2 text-xs text-neutral-400">
+                  No open issues assigned to you{project.jiraProjectKey ? ` in ${project.jiraProjectKey}` : ''}.
+                </div>
+              ) : (
+                picker.issues.map((iss) => (
+                  <button
+                    key={iss.key}
+                    onClick={() => pickIssue(iss.key)}
+                    className="flex w-full items-center gap-2 border-b border-neutral-100 px-2 py-1.5 text-left text-xs last:border-0 hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-700"
+                  >
+                    <span className="shrink-0 font-mono font-medium text-indigo-600 dark:text-indigo-400">
+                      {iss.key}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{iss.summary}</span>
+                    <span className="shrink-0 text-neutral-400">{iss.status}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
       )}
 
