@@ -1,7 +1,8 @@
 node_modules/
 dist/
 out/
-build/
+# build/ is electron-builder's buildResources dir (signing hook, icons) — tracked.
+# Its ignore entry is scoped narrowly so those source files stay in git.
 *.log
 .DS_Store
 *.sqlite
