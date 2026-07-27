@@ -1,7 +1,7 @@
 {
-  "name": "project-tracker",
+  "name": "engworks",
   "version": "0.1.5",
-  "description": "Local-first desktop app for tracking development and network-engineering projects",
+  "description": "EngWorks — local-first desktop app for tracking development and network-engineering projects",
   "main": "./out/main/index.js",
   "author": "Louis Mancone",
   "license": "MIT",

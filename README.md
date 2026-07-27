@@ -1,4 +1,4 @@
-# Project Tracker
+# EngWorks
 
 A local-first desktop app (macOS + Windows) for tracking development and network-engineering
 projects — tasks, notes, and documents per project. Built to replace an ad-hoc OneNote workflow.
@@ -29,7 +29,7 @@ src/
   renderer/       # React UI (features/: projects, tasks, notes, documents)
 ```
 
-Data is stored under Electron's `userData` dir: `project-tracker.sqlite` plus a `documents/`
+Data is stored under Electron's `userData` dir: `engworks.sqlite` plus a `documents/`
 folder for imported files. Every table uses UUID PKs, `created_at`/`updated_at`, and a
 `deleted_at` soft-delete marker so a future sync layer needs no schema rewrite.
 

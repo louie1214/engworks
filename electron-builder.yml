@@ -1,5 +1,5 @@
-appId: com.lmancone.projecttracker
-productName: Project Tracker
+appId: com.lmancone.engworks
+productName: EngWorks
 directories:
   buildResources: build
   output: dist

@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react'
 import { useStore } from '../store'
 import { useNow, formatElapsed } from '../hooks/useNow'
+import { useTheme } from '../hooks/useTheme'
 import { NewProjectDialog } from '../features/projects/NewProjectDialog'
 import { ProjectSettingsDialog } from '../features/projects/ProjectSettingsDialog'
 import { GroupDialog, type GroupDraft } from '../features/projects/GroupDialog'
@@ -52,6 +53,7 @@ export function Sidebar(): JSX.Element {
   const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed)
   const [dragItem, setDragItem] = useState<DragItem | null>(null)
   const [drop, setDrop] = useState<Drop>(null)
+  const [theme, toggleTheme] = useTheme()
 
   const active = projects.filter((p) => !p.archived)
   const archived = projects.filter((p) => p.archived)
@@ -138,27 +140,6 @@ export function Sidebar(): JSX.Element {
     <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950">
       {/* Draggable strip covering the macOS traffic-light area. */}
       <div className="app-drag h-9 w-full shrink-0" />
-
-      <div className="px-2 pb-2">
-        <button
-          onClick={() => setView('timesheet')}
-          className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm font-medium ${
-            view === 'timesheet'
-              ? 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-100'
-              : 'hover:bg-neutral-200 dark:hover:bg-neutral-800'
-          }`}
-        >
-          <span>🕑</span>
-          <span>Timesheet</span>
-        </button>
-        <button
-          onClick={() => setShowSettings(true)}
-          className="mt-1 flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm font-medium hover:bg-neutral-200 dark:hover:bg-neutral-800"
-        >
-          <span>⚙️</span>
-          <span>Integrations</span>
-        </button>
-      </div>
 
       <div
         onDragOver={(e) => {
@@ -264,6 +245,36 @@ export function Sidebar(): JSX.Element {
       </nav>
 
       <TimerIndicator />
+
+      {/* Bottom navigation: app-level views + theme toggle. */}
+      <div className="border-t border-neutral-200 px-2 py-2 dark:border-neutral-800">
+        <button
+          onClick={() => setView('timesheet')}
+          className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm font-medium ${
+            view === 'timesheet'
+              ? 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-100'
+              : 'hover:bg-neutral-200 dark:hover:bg-neutral-800'
+          }`}
+        >
+          <span>🕑</span>
+          <span>Timesheet</span>
+        </button>
+        <button
+          onClick={() => setShowSettings(true)}
+          className="mt-1 flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm font-medium hover:bg-neutral-200 dark:hover:bg-neutral-800"
+        >
+          <span>⚙️</span>
+          <span>Integrations</span>
+        </button>
+        <button
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="mt-1 flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm font-medium hover:bg-neutral-200 dark:hover:bg-neutral-800"
+        >
+          <span>{theme === 'dark' ? '☀️' : '🌙'}</span>
+          <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+        </button>
+      </div>
 
       {showNew && <NewProjectDialog onClose={() => setShowNew(false)} />}
       {editing && <ProjectSettingsDialog project={editing} onClose={() => setEditing(null)} />}

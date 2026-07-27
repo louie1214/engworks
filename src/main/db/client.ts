@@ -8,7 +8,7 @@ let _db: BetterSQLite3Database<typeof schema> | null = null
 let _sqlite: Database.Database | null = null
 
 export function getDbPath(): string {
-  return join(app.getPath('userData'), 'project-tracker.sqlite')
+  return join(app.getPath('userData'), 'engworks.sqlite')
 }
 
 export function getDb(): BetterSQLite3Database<typeof schema> {
