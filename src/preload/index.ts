@@ -31,6 +31,9 @@ const api: Api = {
     delete: (id) => ipcRenderer.invoke(IPC.notesDelete, id),
     reorder: (ids) => ipcRenderer.invoke(IPC.notesReorder, ids)
   },
+  dashboard: {
+    get: (range) => ipcRenderer.invoke(IPC.dashboardGet, range)
+  },
   bookmarks: {
     list: (projectId) => ipcRenderer.invoke(IPC.bookmarksList, projectId),
     create: (input) => ipcRenderer.invoke(IPC.bookmarksCreate, input),

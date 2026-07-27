@@ -490,6 +490,59 @@ export interface NoteCreateInput {
 
 export type NoteUpdateInput = Partial<Pick<Note, 'title' | 'contentJson' | 'parentId' | 'sortOrder'>>
 
+export interface DashboardTask {
+  id: string
+  title: string
+  status: TaskStatus
+  priority: TaskPriority
+  dueDate: number | null
+  projectId: string
+  projectName: string
+  projectColor: string
+  reason: 'overdue' | 'dueSoon' | 'inProgress'
+}
+export interface DashboardProjectSummary {
+  id: string
+  name: string
+  color: string
+  isDevProject: boolean
+  todo: number
+  inProgress: number
+  done: number
+}
+export interface DashboardActivity {
+  type: 'task' | 'note' | 'document' | 'bookmark'
+  id: string
+  title: string
+  projectId: string
+  projectName: string
+  projectColor: string
+  updatedAt: number
+}
+export interface DashboardJiraLink {
+  taskId: string
+  projectId: string
+  projectName: string
+}
+export interface DashboardData {
+  projectCount: number
+  openTaskCount: number
+  overdueCount: number
+  dueSoonCount: number
+  weekHours: number
+  attention: DashboardTask[]
+  projects: DashboardProjectSummary[]
+  recent: DashboardActivity[]
+  /** Jira issue key -> the local task it's linked to (for dashboard click-through). */
+  jiraLinks: Record<string, DashboardJiraLink>
+}
+/** Client-computed date context (local time / week boundaries) passed to the dashboard query. */
+export interface DashboardRange {
+  todayStart: number
+  weekStart: string
+  weekEnd: string
+}
+
 export interface Bookmark {
   id: string
   projectId: string

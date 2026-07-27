@@ -6,6 +6,7 @@ import { TasksView } from './features/tasks/TasksView'
 import { NotesView } from './features/notes/NotesView'
 import { DocumentsView } from './features/documents/DocumentsView'
 import { BookmarksView } from './features/bookmarks/BookmarksView'
+import { DashboardView } from './features/dashboard/DashboardView'
 import { TimesheetView } from './features/time/TimesheetView'
 import { ProjectTimeView } from './features/time/ProjectTimeView'
 import { GitView } from './features/git/GitView'
@@ -52,6 +53,11 @@ export default function App(): JSX.Element {
           <>
             <div className="app-drag h-10 w-full shrink-0" />
             <div className="flex flex-1 items-center justify-center text-neutral-400">Loading…</div>
+          </>
+        ) : view === 'dashboard' ? (
+          <>
+            <div className="app-drag h-10 w-full shrink-0" />
+            <DashboardView />
           </>
         ) : view === 'timesheet' ? (
           <>

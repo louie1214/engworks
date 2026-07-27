@@ -46,6 +46,7 @@ import {
   reorderBookmarks,
   updateBookmark
 } from './db/bookmarks.repo'
+import { getDashboard } from './db/dashboard.repo'
 import { listDocuments } from './db/documents.repo'
 import { listFolders } from './db/documentFolders.repo'
 import {
@@ -115,6 +116,11 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.notesUpdate, (_e, id: string, patch: NoteUpdateInput) => updateNote(id, patch))
   ipcMain.handle(IPC.notesDelete, (_e, id: string) => deleteNote(id))
   ipcMain.handle(IPC.notesReorder, (_e, ids: string[]) => reorderNotes(ids))
+
+  // ---- Dashboard ----
+  ipcMain.handle(IPC.dashboardGet, (_e, range: import('@shared/models').DashboardRange) =>
+    getDashboard(range)
+  )
 
   // ---- Bookmarks ----
   ipcMain.handle(IPC.bookmarksList, (_e, projectId: string) => listBookmarks(projectId))

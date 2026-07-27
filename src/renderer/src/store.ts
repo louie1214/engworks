@@ -12,7 +12,7 @@ import { todayStr } from './features/time/dateUtils'
 
 export type Tab = 'tasks' | 'notes' | 'board' | 'documents' | 'bookmarks' | 'time' | 'git' | 'issues' | 'prs'
 /** Which top-level surface the main pane shows. */
-export type View = 'project' | 'timesheet'
+export type View = 'dashboard' | 'project' | 'timesheet'
 
 /** A live running timer (one at a time). Persisted so it survives navigation and restarts. */
 export interface TimerState {
@@ -76,7 +76,7 @@ export const useStore = create<AppState>((set, get) => ({
   groups: [],
   selectedProjectId: null,
   activeTab: 'tasks',
-  view: 'project',
+  view: 'dashboard',
   loading: true,
   timer: loadTimer(),
   integrations: { jira: null, bitbucket: null },

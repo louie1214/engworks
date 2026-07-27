@@ -141,6 +141,20 @@ export function Sidebar(): JSX.Element {
       {/* Draggable strip covering the macOS traffic-light area. */}
       <div className="app-drag h-9 w-full shrink-0" />
 
+      <div className="px-2 pb-1">
+        <button
+          onClick={() => setView('dashboard')}
+          className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm font-medium ${
+            view === 'dashboard'
+              ? 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-100'
+              : 'hover:bg-neutral-200 dark:hover:bg-neutral-800'
+          }`}
+        >
+          <span>🏠</span>
+          <span>Home</span>
+        </button>
+      </div>
+
       <div
         onDragOver={(e) => {
           if (dragItem?.type !== 'project') return

@@ -18,6 +18,8 @@ import type {
   Bookmark,
   BookmarkCreateInput,
   BookmarkUpdateInput,
+  DashboardData,
+  DashboardRange,
   Project,
   ProjectCreateInput,
   ProjectGroup,
@@ -78,6 +80,7 @@ export const IPC = {
   notesUpdate: 'notes:update',
   notesDelete: 'notes:delete',
   notesReorder: 'notes:reorder',
+  dashboardGet: 'dashboard:get',
   bookmarksList: 'bookmarks:list',
   bookmarksCreate: 'bookmarks:create',
   bookmarksUpdate: 'bookmarks:update',
@@ -216,6 +219,9 @@ export interface Api {
     update(id: string, patch: NoteUpdateInput): Promise<Note | null>
     delete(id: string): Promise<void>
     reorder(ids: string[]): Promise<void>
+  }
+  dashboard: {
+    get(range: DashboardRange): Promise<DashboardData>
   }
   bookmarks: {
     list(projectId: string): Promise<Bookmark[]>
