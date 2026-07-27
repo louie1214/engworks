@@ -26,5 +26,5 @@ nsis:
   allowToChangeInstallationDirectory: true
 publish:
   provider: github
-  owner: louis-mancone_cox
-  repo: cbe_engworks
+  owner: louie1214
+  repo: engworks
