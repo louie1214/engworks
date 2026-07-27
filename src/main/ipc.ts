@@ -4,6 +4,8 @@ import { IPC } from '@shared/ipc'
 import type {
   BillingCodeCreateInput,
   BillingCodeUpdateInput,
+  BookmarkCreateInput,
+  BookmarkUpdateInput,
   NoteCreateInput,
   NoteUpdateInput,
   ProjectCreateInput,
@@ -37,11 +39,25 @@ import {
   updateTask
 } from './db/tasks.repo'
 import { createNote, deleteNote, listNotes, reorderNotes, updateNote } from './db/notes.repo'
-import { listDocuments } from './db/documents.repo'
 import {
+  createBookmark,
+  deleteBookmark,
+  listBookmarks,
+  reorderBookmarks,
+  updateBookmark
+} from './db/bookmarks.repo'
+import { listDocuments } from './db/documents.repo'
+import { listFolders } from './db/documentFolders.repo'
+import {
+  createFolder,
+  deleteFolder,
   importDocument,
+  moveDocument,
+  moveFolder,
   openDocument,
   removeDocument,
+  renameDocument,
+  renameFolder,
   revealProjectDocuments
 } from './services/documentStorage'
 import {
@@ -58,6 +74,7 @@ import * as system from './services/system'
 import * as integrations from './services/integrations'
 import type {
   BitbucketCreatePrInput,
+  CanvasDrawingCreateInput,
   CanvasNodeCreateInput,
   CanvasNodeUpdateInput,
   IntegrationConfig,
@@ -99,9 +116,18 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.notesDelete, (_e, id: string) => deleteNote(id))
   ipcMain.handle(IPC.notesReorder, (_e, ids: string[]) => reorderNotes(ids))
 
+  // ---- Bookmarks ----
+  ipcMain.handle(IPC.bookmarksList, (_e, projectId: string) => listBookmarks(projectId))
+  ipcMain.handle(IPC.bookmarksCreate, (_e, input: BookmarkCreateInput) => createBookmark(input))
+  ipcMain.handle(IPC.bookmarksUpdate, (_e, id: string, patch: BookmarkUpdateInput) =>
+    updateBookmark(id, patch)
+  )
+  ipcMain.handle(IPC.bookmarksDelete, (_e, id: string) => deleteBookmark(id))
+  ipcMain.handle(IPC.bookmarksReorder, (_e, ids: string[]) => reorderBookmarks(ids))
+
   // ---- Documents ----
   ipcMain.handle(IPC.documentsList, (_e, projectId: string) => listDocuments(projectId))
-  ipcMain.handle(IPC.documentsImport, async (e, projectId: string) => {
+  ipcMain.handle(IPC.documentsImport, async (e, projectId: string, folderId: string | null = null) => {
     const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
     const result = await dialog.showOpenDialog(win!, {
       properties: ['openFile', 'multiSelections']
@@ -109,24 +135,42 @@ export function registerIpcHandlers(): void {
     if (result.canceled) return []
     const imported = []
     for (const filePath of result.filePaths) {
-      imported.push(await importDocument(projectId, filePath))
+      imported.push(await importDocument(projectId, filePath, folderId))
     }
     return imported
   })
-  ipcMain.handle(IPC.documentsImportPaths, async (_e, projectId: string, paths: string[]) => {
-    const imported = []
-    for (const filePath of paths) {
-      try {
-        imported.push(await importDocument(projectId, filePath))
-      } catch {
-        // Skip anything that can't be copied (e.g. a dropped folder).
+  ipcMain.handle(
+    IPC.documentsImportPaths,
+    async (_e, projectId: string, paths: string[], folderId: string | null = null) => {
+      const imported = []
+      for (const filePath of paths) {
+        try {
+          imported.push(await importDocument(projectId, filePath, folderId))
+        } catch {
+          // Skip anything that can't be copied (e.g. a dropped folder).
+        }
       }
+      return imported
     }
-    return imported
-  })
+  )
   ipcMain.handle(IPC.documentsOpen, (_e, id: string) => openDocument(id))
   ipcMain.handle(IPC.documentsRevealFolder, (_e, projectId: string) => revealProjectDocuments(projectId))
   ipcMain.handle(IPC.documentsDelete, (_e, id: string) => removeDocument(id))
+  ipcMain.handle(IPC.documentsMove, (_e, id: string, folderId: string | null) => moveDocument(id, folderId))
+  ipcMain.handle(IPC.documentsRename, (_e, id: string, name: string) => renameDocument(id, name))
+
+  // ---- Document folders ----
+  ipcMain.handle(IPC.documentFoldersList, (_e, projectId: string) => listFolders(projectId))
+  ipcMain.handle(
+    IPC.documentFoldersCreate,
+    (_e, projectId: string, name: string, parentId: string | null) =>
+      createFolder(projectId, name, parentId)
+  )
+  ipcMain.handle(IPC.documentFoldersRename, (_e, id: string, name: string) => renameFolder(id, name))
+  ipcMain.handle(IPC.documentFoldersMove, (_e, id: string, parentId: string | null) =>
+    moveFolder(id, parentId)
+  )
+  ipcMain.handle(IPC.documentFoldersDelete, (_e, id: string) => deleteFolder(id))
 
   // ---- Billing codes ----
   ipcMain.handle(IPC.billingCodesListAll, () => listAllBillingCodes())
@@ -274,10 +318,20 @@ export function registerIpcHandlers(): void {
     canvas.createEdge(projectId, boardId, from, to)
   )
   ipcMain.handle(IPC.canvasDeleteEdge, (_e, id: string) => canvas.deleteEdge(id))
+  ipcMain.handle(IPC.canvasDrawings, (_e, boardId: string) => canvas.listDrawings(boardId))
+  ipcMain.handle(IPC.canvasCreateDrawing, (_e, input: CanvasDrawingCreateInput) =>
+    canvas.createDrawing(input)
+  )
+  ipcMain.handle(IPC.canvasDeleteDrawing, (_e, id: string) => canvas.deleteDrawing(id))
   ipcMain.handle(
     IPC.canvasReplaceBoard,
-    (_e, boardId: string, nodes: import('@shared/models').CanvasNode[], edges: import('@shared/models').CanvasEdge[]) =>
-      canvas.replaceBoardContents(boardId, nodes, edges)
+    (
+      _e,
+      boardId: string,
+      nodes: import('@shared/models').CanvasNode[],
+      edges: import('@shared/models').CanvasEdge[],
+      drawings: import('@shared/models').CanvasDrawing[]
+    ) => canvas.replaceBoardContents(boardId, nodes, edges, drawings)
   )
 
   // ---- Export ----

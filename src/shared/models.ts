@@ -73,6 +73,19 @@ export interface Document {
   relPath: string
   mimeType: string
   sizeBytes: number
+  /** Null = at the project's document root; otherwise a DocumentFolder id. */
+  folderId: string | null
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+export interface DocumentFolder {
+  id: string
+  projectId: string
+  /** Null = top-level folder; otherwise nests under another DocumentFolder. */
+  parentId: string | null
+  name: string
   createdAt: number
   updatedAt: number
   deletedAt: number | null
@@ -140,7 +153,12 @@ export type UpdateStatus =
 
 // ---- Board (mindmap canvas) ----
 
-export type CanvasShape = 'rect' | 'rounded' | 'diamond' | 'ellipse' | 'parallelogram'
+export type CanvasShape = 'rect' | 'rounded' | 'diamond' | 'ellipse' | 'parallelogram' | 'text'
+export type CanvasAlign = 'left' | 'center' | 'right'
+export interface CanvasPoint {
+  x: number
+  y: number
+}
 
 export interface Board {
   id: string
@@ -157,15 +175,39 @@ export interface CanvasNode {
   projectId: string
   boardId: string | null
   text: string
+  /** Rich node text as TipTap HTML (inline formatting). Empty = render plain `text`. */
+  content: string
   x: number
   y: number
   width: number
   height: number
   shape: CanvasShape
   color: string
+  fontSize: number
+  bold: boolean
+  italic: boolean
+  align: CanvasAlign
   createdAt: number
   updatedAt: number
   deletedAt: number | null
+}
+export interface CanvasDrawing {
+  id: string
+  projectId: string
+  boardId: string | null
+  points: CanvasPoint[]
+  color: string
+  width: number
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+export interface CanvasDrawingCreateInput {
+  projectId: string
+  boardId: string
+  points: CanvasPoint[]
+  color?: string
+  width?: number
 }
 
 export interface CanvasEdge {
@@ -183,16 +225,35 @@ export interface CanvasNodeCreateInput {
   projectId: string
   boardId: string
   text?: string
+  content?: string
   x: number
   y: number
   width?: number
   height?: number
   shape?: CanvasShape
   color?: string
+  fontSize?: number
+  bold?: boolean
+  italic?: boolean
+  align?: CanvasAlign
 }
 
 export type CanvasNodeUpdateInput = Partial<
-  Pick<CanvasNode, 'text' | 'x' | 'y' | 'width' | 'height' | 'shape' | 'color'>
+  Pick<
+    CanvasNode,
+    | 'text'
+    | 'content'
+    | 'x'
+    | 'y'
+    | 'width'
+    | 'height'
+    | 'shape'
+    | 'color'
+    | 'fontSize'
+    | 'bold'
+    | 'italic'
+    | 'align'
+  >
 >
 
 // ---- Git ----
@@ -428,6 +489,25 @@ export interface NoteCreateInput {
 }
 
 export type NoteUpdateInput = Partial<Pick<Note, 'title' | 'contentJson' | 'parentId' | 'sortOrder'>>
+
+export interface Bookmark {
+  id: string
+  projectId: string
+  title: string
+  url: string
+  description: string
+  sortOrder: number
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+export interface BookmarkCreateInput {
+  projectId: string
+  title?: string
+  url: string
+  description?: string
+}
+export type BookmarkUpdateInput = Partial<Pick<Bookmark, 'title' | 'url' | 'description' | 'sortOrder'>>
 
 export interface BillingCodeCreateInput {
   projectId: string

@@ -14,6 +14,7 @@ export interface DocumentCreateRow {
   relPath: string
   mimeType: string
   sizeBytes: number
+  folderId?: string | null
 }
 
 export function listDocuments(projectId: string): Document[] {
@@ -43,12 +44,25 @@ export function createDocument(input: DocumentCreateRow): Document {
     relPath: input.relPath,
     mimeType: input.mimeType,
     sizeBytes: input.sizeBytes,
+    folderId: input.folderId ?? null,
     createdAt: ts,
     updatedAt: ts,
     deletedAt: null
   }
   getDb().insert(documents).values(row).run()
   return row as Document
+}
+
+/** Update a document's folder, stored relative path, and/or display name (kept in sync with disk). */
+export function updateDocumentLocation(
+  id: string,
+  patch: { folderId?: string | null; relPath?: string; fileName?: string }
+): void {
+  getDb()
+    .update(documents)
+    .set({ ...patch, updatedAt: now() })
+    .where(eq(documents.id, id))
+    .run()
 }
 
 export function deleteDocument(id: string): void {

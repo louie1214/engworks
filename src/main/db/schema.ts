@@ -78,6 +78,31 @@ export const notes = sqliteTable('notes', {
   ...timestamps
 })
 
+/** Folders for organizing a project's documents. The tree is mirrored on disk (see documentStorage). */
+export const documentFolders = sqliteTable('document_folders', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id').notNull(),
+  // Null = a top-level folder at the project's document root. Otherwise nests under another folder.
+  parentId: text('parent_id'),
+  name: text('name').notNull(),
+  // Filesystem-safe directory segment for this folder, unique among its siblings on disk.
+  diskName: text('disk_name').notNull().default(''),
+  ...timestamps
+})
+
+/** Per-project saved links (web pages, SharePoint, etc.). */
+export const bookmarks = sqliteTable('bookmarks', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id')
+    .notNull()
+    .references(() => projects.id),
+  title: text('title').notNull().default(''),
+  url: text('url').notNull().default(''),
+  description: text('description').notNull().default(''),
+  sortOrder: integer('sort_order').notNull().default(0),
+  ...timestamps
+})
+
 export const documents = sqliteTable('documents', {
   id: text('id').primaryKey(),
   projectId: text('project_id')
@@ -88,6 +113,8 @@ export const documents = sqliteTable('documents', {
   relPath: text('rel_path').notNull(),
   mimeType: text('mime_type').notNull().default(''),
   sizeBytes: integer('size_bytes').notNull().default(0),
+  // Null = at the project's document root. Otherwise references document_folders.id (logical only).
+  folderId: text('folder_id'),
   ...timestamps
 })
 
@@ -139,13 +166,33 @@ export const canvasNodes = sqliteTable('canvas_nodes', {
     .references(() => projects.id),
   boardId: text('board_id'),
   text: text('text').notNull().default(''),
+  // Rich node text as TipTap HTML (inline formatting). Empty = fall back to plain `text`.
+  content: text('content').notNull().default(''),
   x: real('x').notNull().default(0),
   y: real('y').notNull().default(0),
   width: real('width').notNull().default(180),
   height: real('height').notNull().default(64),
-  // 'rect' | 'rounded' | 'diamond' | 'ellipse' | 'parallelogram' (flowchart shapes)
+  // 'rect' | 'rounded' | 'diamond' | 'ellipse' | 'parallelogram' | 'text' (borderless text box)
   shape: text('shape').notNull().default('rounded'),
   color: text('color').notNull().default('#6366f1'),
+  // Text formatting.
+  fontSize: real('font_size').notNull().default(14),
+  bold: integer('bold', { mode: 'boolean' }).notNull().default(false),
+  italic: integer('italic', { mode: 'boolean' }).notNull().default(false),
+  align: text('align').notNull().default('center'),
+  ...timestamps
+})
+
+/** Freehand pen strokes drawn on a board. `points` is a JSON array of {x,y} world coordinates. */
+export const canvasDrawings = sqliteTable('canvas_drawings', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id')
+    .notNull()
+    .references(() => projects.id),
+  boardId: text('board_id'),
+  points: text('points').notNull().default('[]'),
+  color: text('color').notNull().default('#334155'),
+  width: real('width').notNull().default(2),
   ...timestamps
 })
 

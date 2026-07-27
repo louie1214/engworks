@@ -5,6 +5,7 @@ import { UpdateBanner } from './components/UpdateBanner'
 import { TasksView } from './features/tasks/TasksView'
 import { NotesView } from './features/notes/NotesView'
 import { DocumentsView } from './features/documents/DocumentsView'
+import { BookmarksView } from './features/bookmarks/BookmarksView'
 import { TimesheetView } from './features/time/TimesheetView'
 import { ProjectTimeView } from './features/time/ProjectTimeView'
 import { GitView } from './features/git/GitView'
@@ -17,6 +18,7 @@ const BASE_TABS: { id: Tab; label: string }[] = [
   { id: 'notes', label: 'Notes' },
   { id: 'board', label: 'Board' },
   { id: 'documents', label: 'Documents' },
+  { id: 'bookmarks', label: 'Bookmarks' },
   { id: 'time', label: 'Time' }
 ]
 
@@ -90,6 +92,7 @@ export default function App(): JSX.Element {
               {currentTab === 'notes' && <NotesView project={selected} />}
               {currentTab === 'board' && <BoardView project={selected} />}
               {currentTab === 'documents' && <DocumentsView project={selected} />}
+              {currentTab === 'bookmarks' && <BookmarksView project={selected} />}
               {currentTab === 'time' && <ProjectTimeView project={selected} />}
               {currentTab === 'git' && <GitView project={selected} />}
               {currentTab === 'issues' && <IssuesView project={selected} />}

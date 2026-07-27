@@ -5,13 +5,19 @@ import type {
   Board,
   CanvasNode,
   CanvasEdge,
+  CanvasDrawing,
+  CanvasDrawingCreateInput,
   CanvasNodeCreateInput,
   CanvasNodeUpdateInput,
   UpdateStatus,
   Document,
+  DocumentFolder,
   Note,
   NoteCreateInput,
   NoteUpdateInput,
+  Bookmark,
+  BookmarkCreateInput,
+  BookmarkUpdateInput,
   Project,
   ProjectCreateInput,
   ProjectGroup,
@@ -72,6 +78,11 @@ export const IPC = {
   notesUpdate: 'notes:update',
   notesDelete: 'notes:delete',
   notesReorder: 'notes:reorder',
+  bookmarksList: 'bookmarks:list',
+  bookmarksCreate: 'bookmarks:create',
+  bookmarksUpdate: 'bookmarks:update',
+  bookmarksDelete: 'bookmarks:delete',
+  bookmarksReorder: 'bookmarks:reorder',
 
   documentsList: 'documents:list',
   documentsImport: 'documents:import',
@@ -79,6 +90,13 @@ export const IPC = {
   documentsOpen: 'documents:open',
   documentsRevealFolder: 'documents:revealFolder',
   documentsDelete: 'documents:delete',
+  documentsMove: 'documents:move',
+  documentsRename: 'documents:rename',
+  documentFoldersList: 'documentFolders:list',
+  documentFoldersCreate: 'documentFolders:create',
+  documentFoldersRename: 'documentFolders:rename',
+  documentFoldersMove: 'documentFolders:move',
+  documentFoldersDelete: 'documentFolders:delete',
 
   billingCodesListAll: 'billingCodes:listAll',
   billingCodesListByProject: 'billingCodes:listByProject',
@@ -109,6 +127,9 @@ export const IPC = {
   canvasDeleteNode: 'canvas:deleteNode',
   canvasCreateEdge: 'canvas:createEdge',
   canvasDeleteEdge: 'canvas:deleteEdge',
+  canvasDrawings: 'canvas:drawings',
+  canvasCreateDrawing: 'canvas:createDrawing',
+  canvasDeleteDrawing: 'canvas:deleteDrawing',
   canvasReplaceBoard: 'canvas:replaceBoard',
 
   gitPickFolder: 'git:pickFolder',
@@ -196,16 +217,36 @@ export interface Api {
     delete(id: string): Promise<void>
     reorder(ids: string[]): Promise<void>
   }
+  bookmarks: {
+    list(projectId: string): Promise<Bookmark[]>
+    create(input: BookmarkCreateInput): Promise<Bookmark>
+    update(id: string, patch: BookmarkUpdateInput): Promise<Bookmark | null>
+    delete(id: string): Promise<void>
+    reorder(ids: string[]): Promise<void>
+  }
   documents: {
     list(projectId: string): Promise<Document[]>
-    /** Opens a native file picker and imports the chosen files. Returns imported docs. */
-    import(projectId: string): Promise<Document[]>
-    /** Imports files by absolute path (e.g. from a drag-and-drop). Returns imported docs. */
-    importPaths(projectId: string, paths: string[]): Promise<Document[]>
+    /** Opens a native file picker and imports the chosen files into `folderId` (null = root). */
+    import(projectId: string, folderId?: string | null): Promise<Document[]>
+    /** Imports files by absolute path (e.g. from a drag-and-drop) into `folderId` (null = root). */
+    importPaths(projectId: string, paths: string[], folderId?: string | null): Promise<Document[]>
     /** Opens the document with the OS default handler. Returns an error string, or '' on success. */
     open(id: string): Promise<string>
     /** Opens the project's document folder in the OS file manager. Returns an error string, or '' on success. */
     revealFolder(projectId: string): Promise<string>
+    delete(id: string): Promise<void>
+    /** Move a document to a folder (folderId null = project document root). */
+    move(id: string, folderId: string | null): Promise<void>
+    /** Rename a document's file on disk + in the DB (extension preserved if omitted). */
+    rename(id: string, name: string): Promise<void>
+  }
+  documentFolders: {
+    list(projectId: string): Promise<DocumentFolder[]>
+    create(projectId: string, name: string, parentId: string | null): Promise<DocumentFolder>
+    rename(id: string, name: string): Promise<void>
+    /** Move a folder under a new parent (null = top level); no-ops on cycles. */
+    move(id: string, parentId: string | null): Promise<void>
+    /** Delete a folder; its files and subfolders move up to the folder's parent. */
     delete(id: string): Promise<void>
   }
   /** Resolve the absolute path of a dropped File (Electron webUtils). Pass a DOM File. */
@@ -247,7 +288,15 @@ export interface Api {
     deleteNode(id: string): Promise<void>
     createEdge(projectId: string, boardId: string, fromNodeId: string, toNodeId: string): Promise<CanvasEdge>
     deleteEdge(id: string): Promise<void>
-    replaceBoard(boardId: string, nodes: CanvasNode[], edges: CanvasEdge[]): Promise<void>
+    drawings(boardId: string): Promise<CanvasDrawing[]>
+    createDrawing(input: CanvasDrawingCreateInput): Promise<CanvasDrawing>
+    deleteDrawing(id: string): Promise<void>
+    replaceBoard(
+      boardId: string,
+      nodes: CanvasNode[],
+      edges: CanvasEdge[],
+      drawings: CanvasDrawing[]
+    ): Promise<void>
   }
   git: {
     /** Open a folder picker; returns the chosen absolute path, or null if cancelled. */

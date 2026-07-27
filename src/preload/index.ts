@@ -31,13 +31,31 @@ const api: Api = {
     delete: (id) => ipcRenderer.invoke(IPC.notesDelete, id),
     reorder: (ids) => ipcRenderer.invoke(IPC.notesReorder, ids)
   },
+  bookmarks: {
+    list: (projectId) => ipcRenderer.invoke(IPC.bookmarksList, projectId),
+    create: (input) => ipcRenderer.invoke(IPC.bookmarksCreate, input),
+    update: (id, patch) => ipcRenderer.invoke(IPC.bookmarksUpdate, id, patch),
+    delete: (id) => ipcRenderer.invoke(IPC.bookmarksDelete, id),
+    reorder: (ids) => ipcRenderer.invoke(IPC.bookmarksReorder, ids)
+  },
   documents: {
     list: (projectId) => ipcRenderer.invoke(IPC.documentsList, projectId),
-    import: (projectId) => ipcRenderer.invoke(IPC.documentsImport, projectId),
-    importPaths: (projectId, paths) => ipcRenderer.invoke(IPC.documentsImportPaths, projectId, paths),
+    import: (projectId, folderId = null) => ipcRenderer.invoke(IPC.documentsImport, projectId, folderId),
+    importPaths: (projectId, paths, folderId = null) =>
+      ipcRenderer.invoke(IPC.documentsImportPaths, projectId, paths, folderId),
     open: (id) => ipcRenderer.invoke(IPC.documentsOpen, id),
     revealFolder: (projectId) => ipcRenderer.invoke(IPC.documentsRevealFolder, projectId),
-    delete: (id) => ipcRenderer.invoke(IPC.documentsDelete, id)
+    delete: (id) => ipcRenderer.invoke(IPC.documentsDelete, id),
+    move: (id, folderId) => ipcRenderer.invoke(IPC.documentsMove, id, folderId),
+    rename: (id, name) => ipcRenderer.invoke(IPC.documentsRename, id, name)
+  },
+  documentFolders: {
+    list: (projectId) => ipcRenderer.invoke(IPC.documentFoldersList, projectId),
+    create: (projectId, name, parentId) =>
+      ipcRenderer.invoke(IPC.documentFoldersCreate, projectId, name, parentId),
+    rename: (id, name) => ipcRenderer.invoke(IPC.documentFoldersRename, id, name),
+    move: (id, parentId) => ipcRenderer.invoke(IPC.documentFoldersMove, id, parentId),
+    delete: (id) => ipcRenderer.invoke(IPC.documentFoldersDelete, id)
   },
   billingCodes: {
     listAll: () => ipcRenderer.invoke(IPC.billingCodesListAll),
@@ -66,8 +84,11 @@ const api: Api = {
     createEdge: (projectId, boardId, from, to) =>
       ipcRenderer.invoke(IPC.canvasCreateEdge, projectId, boardId, from, to),
     deleteEdge: (id) => ipcRenderer.invoke(IPC.canvasDeleteEdge, id),
-    replaceBoard: (boardId, nodes, edges) =>
-      ipcRenderer.invoke(IPC.canvasReplaceBoard, boardId, nodes, edges)
+    drawings: (boardId) => ipcRenderer.invoke(IPC.canvasDrawings, boardId),
+    createDrawing: (input) => ipcRenderer.invoke(IPC.canvasCreateDrawing, input),
+    deleteDrawing: (id) => ipcRenderer.invoke(IPC.canvasDeleteDrawing, id),
+    replaceBoard: (boardId, nodes, edges, drawings) =>
+      ipcRenderer.invoke(IPC.canvasReplaceBoard, boardId, nodes, edges, drawings)
   },
   git: {
     pickFolder: () => ipcRenderer.invoke(IPC.gitPickFolder),
