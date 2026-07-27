@@ -18,6 +18,12 @@ mac:
     - dmg
     - zip
   category: public.app-category.productivity
+  # Ad-hoc code signing ("-"): no Apple Developer cert, but satisfies the Apple
+  # Silicon "must be signed" rule so the app opens with a normal "unidentified
+  # developer" prompt (right-click -> Open) instead of the "damaged" hard-stop.
+  # Not notarized — a real Developer ID + notarization is still needed to remove
+  # the Gatekeeper prompt entirely.
+  identity: '-'
 win:
   target:
     - nsis

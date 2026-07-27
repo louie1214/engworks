@@ -38,6 +38,8 @@ jobs:
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # No code-signing certs yet — skip auto-discovery so builds don't fail
-          # looking for an identity in the CI keychain.
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          # No Apple Developer cert. The mac target uses ad-hoc signing
+          # (identity: '-' in electron-builder.yml), which needs no keychain
+          # identity — so auto-discovery is left off implicitly and we must NOT
+          # set CSC_IDENTITY_AUTO_DISCOVERY=false, as that would make
+          # electron-builder skip signing entirely and re-produce "damaged".
