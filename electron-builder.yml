@@ -28,13 +28,14 @@ mac:
     NSBluetoothAlwaysUsageDescription: null
     NSBluetoothPeripheralUsageDescription: null
     NSAppTransportSecurity: null
-  # No Apple Developer cert yet: disable electron-builder's own signing; the afterPack hook
-  # (build/mac-afterpack.js) cleans the Info.plist and ad-hoc signs so the Apple Silicon app runs
-  # (unsigned arm64 apps report as "damaged"), opening via the normal "unidentified developer"
-  # prompt. When a Developer ID cert (CSC_LINK) is present, remove `identity: null` so
-  # electron-builder does real Developer ID signing + notarization; the hook then only cleans
-  # the plist and skips ad-hoc.
-  identity: null
+  # Developer ID signing + notarization. electron-builder imports the cert from CSC_LINK/
+  # CSC_KEY_PASSWORD and auto-discovers the "Developer ID Application" identity; hardened runtime
+  # is required for notarization. `notarize: true` uses notarytool with the APPLE_ID /
+  # APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID env vars (default Electron entitlements apply).
+  # When CSC_LINK is absent (local/dev/fork builds) electron-builder skips signing and the
+  # afterPack hook falls back to ad-hoc so the app still runs.
+  hardenedRuntime: true
+  notarize: true
 afterPack: build/mac-afterpack.js
 win:
   target:

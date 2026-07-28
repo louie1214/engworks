@@ -41,8 +41,11 @@ jobs:
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # No Apple Developer cert. The mac target uses ad-hoc signing
-          # (identity: '-' in electron-builder.yml), which needs no keychain
-          # identity — so auto-discovery is left off implicitly and we must NOT
-          # set CSC_IDENTITY_AUTO_DISCOVERY=false, as that would make
-          # electron-builder skip signing entirely and re-produce "damaged".
+          # macOS Developer ID cert — gated to the macOS runner so the Windows job doesn't try to
+          # sign its .exe with the mac .p12 (CSC_LINK is used by electron-builder on both platforms).
+          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.CSC_KEY_PASSWORD || '' }}
+          # Notarization (notarytool via Apple ID). Only consumed by the macOS build.
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
