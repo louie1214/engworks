@@ -1,6 +1,6 @@
 {
   "name": "engworks",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "EngWorks — local-first desktop app for tracking development and network-engineering projects",
   "main": "./out/main/index.js",
   "author": "Louis Mancone",
