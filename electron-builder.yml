@@ -18,13 +18,24 @@ mac:
     - dmg
     - zip
   category: public.app-category.productivity
-  # No Apple Developer cert: disable electron-builder's own signing and instead
-  # ad-hoc sign in the afterPack hook (build/adhoc-sign.js). Ad-hoc signing lets
-  # the Apple Silicon app run (unsigned arm64 apps report as "damaged"); it opens
-  # via the normal "unidentified developer" prompt (right-click -> Open). A real
-  # Developer ID + notarization is still needed to drop the prompt entirely.
+  # Strip electron-builder's default Info.plist entries that EngWorks doesn't use — the app never
+  # accesses camera/mic/Bluetooth, and its network traffic goes through Node in the main process
+  # (not WebKit), so App Transport Security doesn't apply. Removing them = least-privilege hygiene
+  # ahead of notarization / security review. (null removes the key.)
+  extendInfo:
+    NSCameraUsageDescription: null
+    NSMicrophoneUsageDescription: null
+    NSBluetoothAlwaysUsageDescription: null
+    NSBluetoothPeripheralUsageDescription: null
+    NSAppTransportSecurity: null
+  # No Apple Developer cert yet: disable electron-builder's own signing; the afterPack hook
+  # (build/mac-afterpack.js) cleans the Info.plist and ad-hoc signs so the Apple Silicon app runs
+  # (unsigned arm64 apps report as "damaged"), opening via the normal "unidentified developer"
+  # prompt. When a Developer ID cert (CSC_LINK) is present, remove `identity: null` so
+  # electron-builder does real Developer ID signing + notarization; the hook then only cleans
+  # the plist and skips ad-hoc.
   identity: null
-afterPack: build/adhoc-sign.js
+afterPack: build/mac-afterpack.js
 win:
   target:
     - nsis
