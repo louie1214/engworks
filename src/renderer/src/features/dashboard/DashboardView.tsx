@@ -75,7 +75,8 @@ export function DashboardView(): JSX.Element {
   const setTab = useStore((s) => s.setTab)
   const projects = useStore((s) => s.projects)
   const jiraConfigured = useStore((s) => !!s.integrations.jira?.configured)
-  const bitbucketConfigured = useStore((s) => !!s.integrations.bitbucket?.configured)
+  const integrations = useStore((s) => s.integrations)
+  const prProvidersConfigured = !!(integrations.bitbucket?.configured || integrations.github?.configured)
   const [data, setData] = useState<DashboardData | null>(null)
   const [issues, setIssues] = useState<JiraIssue[] | null>(null)
   const [prs, setPrs] = useState<{ pr: BitbucketPr; projectName: string }[] | null>(null)
@@ -107,19 +108,21 @@ export function DashboardView(): JSX.Element {
     }
   }, [jiraConfigured])
 
-  // Open pull requests aggregated across projects that have a Bitbucket repo mapping.
+  // Open pull requests aggregated across projects with a repo mapping + a configured provider.
   useEffect(() => {
-    if (!bitbucketConfigured) {
+    if (!prProvidersConfigured) {
       setPrs([])
       return
     }
     let active = true
     setPrs(null)
-    const mapped = projects.filter((p) => p.bitbucketNamespace && p.bitbucketRepo)
+    const mapped = projects.filter(
+      (p) => p.gitProvider && p.bitbucketNamespace && p.bitbucketRepo && integrations[p.gitProvider]?.configured
+    )
     Promise.all(
       mapped.map((p) =>
         window.api.integrations
-          .bitbucketPrs(p.bitbucketNamespace!, p.bitbucketRepo!)
+          .prList(p.gitProvider!, p.bitbucketNamespace!, p.bitbucketRepo!)
           .then((list) => list.map((pr) => ({ pr, projectName: p.name })))
           .catch(() => [])
       )
@@ -127,7 +130,7 @@ export function DashboardView(): JSX.Element {
     return () => {
       active = false
     }
-  }, [bitbucketConfigured, projects])
+  }, [prProvidersConfigured, projects, integrations])
 
   function open(projectId: string, tab: Tab = 'tasks'): void {
     selectProject(projectId)
@@ -261,7 +264,7 @@ export function DashboardView(): JSX.Element {
         </section>
 
         {/* Open pull requests */}
-        {bitbucketConfigured && (
+        {prProvidersConfigured && (
           <section>
             <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-400">
               Open pull requests

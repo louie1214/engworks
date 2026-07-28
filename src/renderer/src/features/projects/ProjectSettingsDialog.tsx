@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useStore } from '../../store'
 import { Modal, PROJECT_COLORS } from '../../components/Modal'
-import type { BillingCode, Project } from '@shared/models'
+import type { BillingCode, GitProvider, Project } from '@shared/models'
 
 export function ProjectSettingsDialog({
   project,
@@ -17,8 +17,10 @@ export function ProjectSettingsDialog({
   const [isDevProject, setIsDevProject] = useState(project.isDevProject)
   const [groupId, setGroupId] = useState<string | null>(project.groupId)
   const [jiraKey, setJiraKey] = useState(project.jiraProjectKey ?? '')
+  const [gitProvider, setGitProvider] = useState<GitProvider>(project.gitProvider ?? 'bitbucket')
   const [bbNamespace, setBbNamespace] = useState(project.bitbucketNamespace ?? '')
   const [bbRepo, setBbRepo] = useState(project.bitbucketRepo ?? '')
+  const isGithub = gitProvider === 'github'
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const [codes, setCodes] = useState<BillingCode[]>([])
@@ -56,6 +58,7 @@ export function ProjectSettingsDialog({
       isDevProject,
       groupId,
       jiraProjectKey: jiraKey.trim() || null,
+      gitProvider: isDevProject ? gitProvider : null,
       bitbucketNamespace: bbNamespace.trim() || null,
       bitbucketRepo: bbRepo.trim() || null
     })
@@ -132,20 +135,30 @@ export function ProjectSettingsDialog({
               />
             )}
             {isDevProject && (
-              <div className="flex gap-2">
-                <input
-                  value={bbNamespace}
-                  onChange={(e) => setBbNamespace(e.target.value)}
-                  placeholder="Bitbucket workspace/project"
-                  className="w-1/2 rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
-                />
-                <input
-                  value={bbRepo}
-                  onChange={(e) => setBbRepo(e.target.value)}
-                  placeholder="repo slug"
-                  className="w-1/2 rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
-                />
-              </div>
+              <>
+                <select
+                  value={gitProvider}
+                  onChange={(e) => setGitProvider(e.target.value as GitProvider)}
+                  className="w-full rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm dark:border-neutral-600"
+                >
+                  <option value="bitbucket">Bitbucket</option>
+                  <option value="github">GitHub</option>
+                </select>
+                <div className="flex gap-2">
+                  <input
+                    value={bbNamespace}
+                    onChange={(e) => setBbNamespace(e.target.value)}
+                    placeholder={isGithub ? 'GitHub owner (user/org)' : 'Bitbucket workspace/project'}
+                    className="w-1/2 rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
+                  />
+                  <input
+                    value={bbRepo}
+                    onChange={(e) => setBbRepo(e.target.value)}
+                    placeholder={isGithub ? 'repository name' : 'repo slug'}
+                    className="w-1/2 rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
+                  />
+                </div>
+              </>
             )}
           </div>
         </div>

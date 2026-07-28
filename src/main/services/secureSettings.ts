@@ -6,6 +6,7 @@ import type { IntegrationConfig, IntegrationService } from '@shared/models'
 interface StoredSettings {
   jira?: IntegrationConfig
   bitbucket?: IntegrationConfig
+  github?: IntegrationConfig
 }
 
 function filePath(): string {

@@ -141,19 +141,14 @@ const api: Api = {
     jiraAddComment: (key, body) => ipcRenderer.invoke(IPC.jiraAddComment, key, body),
     jiraProjectIssueTypes: (projectKey) => ipcRenderer.invoke(IPC.jiraProjectIssueTypes, projectKey),
     jiraCreateIssue: (projectKey, inp) => ipcRenderer.invoke(IPC.jiraCreateIssue, projectKey, inp),
-    bitbucketPrs: (namespace, slug) => ipcRenderer.invoke(IPC.bitbucketPrs, namespace, slug),
-    bitbucketPrDetail: (namespace, slug, id) =>
-      ipcRenderer.invoke(IPC.bitbucketPrDetail, namespace, slug, id),
-    bitbucketPrDiff: (namespace, slug, id) =>
-      ipcRenderer.invoke(IPC.bitbucketPrDiff, namespace, slug, id),
-    bitbucketBranches: (namespace, slug) =>
-      ipcRenderer.invoke(IPC.bitbucketBranches, namespace, slug),
-    bitbucketCreatePr: (namespace, slug, input) =>
-      ipcRenderer.invoke(IPC.bitbucketCreatePr, namespace, slug, input),
-    bitbucketApprovePr: (namespace, slug, id) =>
-      ipcRenderer.invoke(IPC.bitbucketApprovePr, namespace, slug, id),
-    bitbucketMergePr: (namespace, slug, id, version) =>
-      ipcRenderer.invoke(IPC.bitbucketMergePr, namespace, slug, id, version)
+    prList: (provider, ns, slug) => ipcRenderer.invoke(IPC.prList, provider, ns, slug),
+    prDetail: (provider, ns, slug, id) => ipcRenderer.invoke(IPC.prDetail, provider, ns, slug, id),
+    prDiff: (provider, ns, slug, id) => ipcRenderer.invoke(IPC.prDiff, provider, ns, slug, id),
+    prBranches: (provider, ns, slug) => ipcRenderer.invoke(IPC.prBranches, provider, ns, slug),
+    prCreate: (provider, ns, slug, input) => ipcRenderer.invoke(IPC.prCreate, provider, ns, slug, input),
+    prApprove: (provider, ns, slug, id) => ipcRenderer.invoke(IPC.prApprove, provider, ns, slug, id),
+    prMerge: (provider, ns, slug, id, version) =>
+      ipcRenderer.invoke(IPC.prMerge, provider, ns, slug, id, version)
   },
   getPathForFile: (file) => webUtils.getPathForFile(file as Parameters<typeof webUtils.getPathForFile>[0]),
   updates: {

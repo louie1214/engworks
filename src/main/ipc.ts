@@ -78,6 +78,7 @@ import type {
   CanvasDrawingCreateInput,
   CanvasNodeCreateInput,
   CanvasNodeUpdateInput,
+  GitProvider,
   IntegrationConfig,
   IntegrationService
 } from '@shared/models'
@@ -283,26 +284,30 @@ export function registerIpcHandlers(): void {
       input: { summary: string; description: string; issueTypeId: string; assignToMe?: boolean }
     ) => integrations.jiraCreateIssue(projectKey, input)
   )
-  ipcMain.handle(IPC.bitbucketPrs, (_e, namespace: string, slug: string) =>
-    integrations.bitbucketOpenPrs(namespace, slug)
+  // Provider-agnostic pull-request handlers dispatch on provider to Bitbucket or GitHub.
+  const gh = (p: GitProvider): boolean => p === 'github'
+  ipcMain.handle(IPC.prList, (_e, provider: GitProvider, ns: string, slug: string) =>
+    gh(provider) ? integrations.githubOpenPrs(ns, slug) : integrations.bitbucketOpenPrs(ns, slug)
   )
-  ipcMain.handle(IPC.bitbucketPrDetail, (_e, namespace: string, slug: string, id: number) =>
-    integrations.bitbucketPrDetail(namespace, slug, id)
+  ipcMain.handle(IPC.prDetail, (_e, provider: GitProvider, ns: string, slug: string, id: number) =>
+    gh(provider) ? integrations.githubPrDetail(ns, slug, id) : integrations.bitbucketPrDetail(ns, slug, id)
   )
-  ipcMain.handle(IPC.bitbucketPrDiff, (_e, namespace: string, slug: string, id: number) =>
-    integrations.bitbucketPrDiff(namespace, slug, id)
+  ipcMain.handle(IPC.prDiff, (_e, provider: GitProvider, ns: string, slug: string, id: number) =>
+    gh(provider) ? integrations.githubPrDiff(ns, slug, id) : integrations.bitbucketPrDiff(ns, slug, id)
   )
-  ipcMain.handle(IPC.bitbucketBranches, (_e, namespace: string, slug: string) =>
-    integrations.bitbucketBranches(namespace, slug)
+  ipcMain.handle(IPC.prBranches, (_e, provider: GitProvider, ns: string, slug: string) =>
+    gh(provider) ? integrations.githubBranches(ns, slug) : integrations.bitbucketBranches(ns, slug)
   )
-  ipcMain.handle(IPC.bitbucketCreatePr, (_e, namespace: string, slug: string, input: BitbucketCreatePrInput) =>
-    integrations.bitbucketCreatePr(namespace, slug, input)
+  ipcMain.handle(IPC.prCreate, (_e, provider: GitProvider, ns: string, slug: string, input: BitbucketCreatePrInput) =>
+    gh(provider) ? integrations.githubCreatePr(ns, slug, input) : integrations.bitbucketCreatePr(ns, slug, input)
   )
-  ipcMain.handle(IPC.bitbucketApprovePr, (_e, namespace: string, slug: string, id: number) =>
-    integrations.bitbucketApprovePr(namespace, slug, id)
+  ipcMain.handle(IPC.prApprove, (_e, provider: GitProvider, ns: string, slug: string, id: number) =>
+    gh(provider) ? integrations.githubApprovePr(ns, slug, id) : integrations.bitbucketApprovePr(ns, slug, id)
   )
-  ipcMain.handle(IPC.bitbucketMergePr, (_e, namespace: string, slug: string, id: number, version: number | null) =>
-    integrations.bitbucketMergePr(namespace, slug, id, version)
+  ipcMain.handle(
+    IPC.prMerge,
+    (_e, provider: GitProvider, ns: string, slug: string, id: number, version: number | null) =>
+      gh(provider) ? integrations.githubMergePr(ns, slug, id) : integrations.bitbucketMergePr(ns, slug, id, version)
   )
 
   // ---- Board (canvas) ----

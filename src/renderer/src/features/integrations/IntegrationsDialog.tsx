@@ -29,6 +29,13 @@ export function IntegrationsDialog({ onClose }: { onClose: () => void }): JSX.El
         current={integrations.bitbucket}
         onSaved={loadIntegrations}
       />
+      <div className="my-4 border-t border-neutral-200 dark:border-neutral-700" />
+      <ServiceForm
+        service="github"
+        label="GitHub"
+        current={integrations.github}
+        onSaved={loadIntegrations}
+      />
       <div className="mt-5 flex justify-end">
         <button onClick={onClose} className="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
           Done
@@ -49,7 +56,7 @@ function ServiceForm({
   current: IntegrationPublicConfig | null
   onSaved: () => void
 }): JSX.Element {
-  const [type, setType] = useState<IntegrationType>(current?.type ?? 'server')
+  const [type, setType] = useState<IntegrationType>(current?.type ?? (service === 'github' ? 'cloud' : 'server'))
   const [baseUrl, setBaseUrl] = useState(current?.baseUrl ?? '')
   const [username, setUsername] = useState(current?.username ?? '')
   const [token, setToken] = useState('')
@@ -57,8 +64,11 @@ function ServiceForm({
   const [result, setResult] = useState<ConnectionResult | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const needsBaseUrl = type === 'server' || service === 'jira' // bitbucket cloud has a fixed API host
-  const needsUsername = type === 'cloud' // Basic auth email; Server uses Bearer
+  const isGithub = service === 'github'
+  // Cloud has a fixed API host (bitbucket.org / api.github.com); Jira always needs a base URL.
+  const needsBaseUrl = type === 'server' || service === 'jira'
+  // Only Bitbucket/Jira Cloud use Basic auth (email + token); GitHub always uses a PAT (Bearer).
+  const needsUsername = type === 'cloud' && !isGithub
 
   async function save(): Promise<void> {
     setBusy(true)
@@ -108,14 +118,29 @@ function ServiceForm({
             onChange={(e) => setType(e.target.value as IntegrationType)}
             className="rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm dark:border-neutral-600"
           >
-            <option value="server">Server / Data Center (PAT)</option>
-            <option value="cloud">Cloud (email + API token)</option>
+            {isGithub ? (
+              <>
+                <option value="cloud">github.com / Enterprise Cloud (PAT)</option>
+                <option value="server">Enterprise Server (PAT)</option>
+              </>
+            ) : (
+              <>
+                <option value="server">Server / Data Center (PAT)</option>
+                <option value="cloud">Cloud (email + API token)</option>
+              </>
+            )}
           </select>
           {needsBaseUrl && (
             <input
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder={service === 'jira' ? 'https://jira.company.com' : 'https://bitbucket.company.com'}
+              placeholder={
+                service === 'jira'
+                  ? 'https://jira.company.com'
+                  : isGithub
+                    ? 'https://github.company.com'
+                    : 'https://bitbucket.company.com'
+              }
               className="flex-1 rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
             />
           )}
@@ -134,16 +159,16 @@ function ServiceForm({
           type="password"
           value={token}
           onChange={(e) => setToken(e.target.value)}
-          placeholder={current?.configured ? 'token (leave blank to keep existing)' : type === 'cloud' ? 'API token' : 'personal access token'}
+          placeholder={current?.configured ? 'token (leave blank to keep existing)' : !isGithub && type === 'cloud' ? 'API token' : 'personal access token'}
           className="w-full rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
         />
 
-        {type === 'server' && (
-          <label className="flex items-center gap-2 text-xs text-neutral-500">
-            <input type="checkbox" checked={insecureTLS} onChange={(e) => setInsecureTLS(e.target.checked)} />
-            Allow self-signed / internal-CA TLS
-          </label>
-        )}
+        {/* Shown for all services/types: corporate TLS-inspecting proxies inject an internal CA
+            into the chain even for cloud hosts (github.com, bitbucket.org, *.atlassian.net). */}
+        <label className="flex items-center gap-2 text-xs text-neutral-500">
+          <input type="checkbox" checked={insecureTLS} onChange={(e) => setInsecureTLS(e.target.checked)} />
+          Allow self-signed / internal-CA TLS (corporate proxy)
+        </label>
 
         <div className="flex items-center gap-2">
           <button onClick={test} disabled={busy} className="rounded border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-600 dark:hover:bg-neutral-800">

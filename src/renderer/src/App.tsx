@@ -39,7 +39,11 @@ export default function App(): JSX.Element {
   const tabs = [...BASE_TABS]
   if (selected?.isDevProject) tabs.push({ id: 'git', label: 'Git' })
   if (integrations.jira?.configured) tabs.push({ id: 'issues', label: 'Jira' })
-  if (selected?.isDevProject && integrations.bitbucket?.configured) {
+  // Pull Requests show when the project's chosen git provider is configured.
+  const prProviderConfigured = !!(
+    selected?.gitProvider && integrations[selected.gitProvider]?.configured
+  )
+  if (selected?.isDevProject && prProviderConfigured) {
     tabs.push({ id: 'prs', label: 'Pull Requests' })
   }
   const currentTab = tabs.some((t) => t.id === activeTab) ? activeTab : 'tasks'

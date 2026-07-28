@@ -79,7 +79,7 @@ export const useStore = create<AppState>((set, get) => ({
   view: 'dashboard',
   loading: true,
   timer: loadTimer(),
-  integrations: { jira: null, bitbucket: null },
+  integrations: { jira: null, bitbucket: null, github: null },
 
   loadProjects: async () => {
     const projects = await window.api.projects.list()

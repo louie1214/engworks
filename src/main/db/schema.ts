@@ -39,6 +39,9 @@ export const projects = sqliteTable('projects', {
   repoPath: text('repo_path'),
   // Integration mapping (Phase 3).
   jiraProjectKey: text('jira_project_key'),
+  // Hosted git provider for this project: 'bitbucket' | 'github' | null.
+  gitProvider: text('git_provider'),
+  // Repo owner/namespace + slug/name (generic across providers; column names are historical).
   bitbucketNamespace: text('bitbucket_namespace'),
   bitbucketRepo: text('bitbucket_repo'),
   sortOrder: integer('sort_order').notNull().default(0),

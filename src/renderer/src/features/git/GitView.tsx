@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { GitCommit, GitFile, GitStatus, Project, ProjectUpdateInput } from '@shared/models'
+import type { GitCommit, GitFile, GitProvider, GitStatus, Project, ProjectUpdateInput } from '@shared/models'
 import { useStore } from '../../store'
 import { PromptDialog } from '../../components/PromptDialog'
 import { GitGraph, CommitDetailPanel } from './GitGraph'
@@ -16,16 +16,24 @@ export function GitView({ project }: { project: Project }): JSX.Element {
   return <RepoPanel key={project.repoPath} project={project} onUpdate={onUpdate} />
 }
 
-/** Derive an HTTPS clone URL from the Bitbucket mapping + configured host. Empty if unmappable. */
-function deriveCloneUrl(
-  project: Project,
-  bb: { type: 'cloud' | 'server'; baseUrl: string } | null
-): string {
+type HostCfg = { type: 'cloud' | 'server'; baseUrl: string } | null
+
+/** Provider name for display. */
+function providerLabel(provider: GitProvider): string {
+  return provider === 'github' ? 'GitHub' : 'Bitbucket'
+}
+
+/** Derive an HTTPS clone URL from the repo mapping + configured host. Empty if unmappable. */
+function deriveCloneUrl(project: Project, provider: GitProvider, cfg: HostCfg): string {
   const ns = project.bitbucketNamespace
   const slug = project.bitbucketRepo
   if (!ns || !slug) return ''
-  if (bb?.type === 'server' && bb.baseUrl) return `${bb.baseUrl.replace(/\/$/, '')}/scm/${ns}/${slug}.git`
-  // Cloud (or unknown host): Bitbucket Cloud HTTPS.
+  if (provider === 'github') {
+    // GHES: clone host = the web host (baseUrl). Cloud: github.com.
+    if (cfg?.type === 'server' && cfg.baseUrl) return `${cfg.baseUrl.replace(/\/$/, '')}/${ns}/${slug}.git`
+    return `https://github.com/${ns}/${slug}.git`
+  }
+  if (cfg?.type === 'server' && cfg.baseUrl) return `${cfg.baseUrl.replace(/\/$/, '')}/scm/${ns}/${slug}.git`
   return `https://bitbucket.org/${ns}/${slug}.git`
 }
 
@@ -36,7 +44,8 @@ function RepoSetup({
   project: Project
   onUpdate: (patch: ProjectUpdateInput) => Promise<void>
 }): JSX.Element {
-  const bb = useStore((s) => s.integrations.bitbucket)
+  const provider: GitProvider = project.gitProvider ?? 'bitbucket'
+  const cfg = useStore((s) => s.integrations[provider])
   const mapped = !!project.bitbucketNamespace && !!project.bitbucketRepo
   // When nothing is configured yet, let the user pick which side to set up first.
   const [choice, setChoice] = useState<'choice' | 'local' | 'online'>(mapped ? 'local' : 'choice')
@@ -45,7 +54,8 @@ function RepoSetup({
     return (
       <LocalSetup
         project={project}
-        bb={bb}
+        provider={provider}
+        cfg={cfg}
         onLink={(path) => onUpdate({ repoPath: path })}
         onBack={mapped ? undefined : () => setChoice('choice')}
       />
@@ -55,7 +65,10 @@ function RepoSetup({
   if (choice === 'online') {
     return (
       <OnlineSetup
-        onSave={(namespace, slug) => onUpdate({ bitbucketNamespace: namespace, bitbucketRepo: slug })}
+        provider={provider}
+        onSave={(namespace, slug) =>
+          onUpdate({ gitProvider: provider, bitbucketNamespace: namespace, bitbucketRepo: slug })
+        }
         onBack={() => setChoice('choice')}
       />
     )
@@ -82,7 +95,7 @@ function RepoSetup({
       >
         <div className="font-medium">🔗 Configure the online repo</div>
         <div className="mt-0.5 text-sm text-neutral-400">
-          Set the Bitbucket workspace/project and repo, then clone it locally.
+          Set the {providerLabel(provider)} repo (owner + name), then clone it locally.
         </div>
       </button>
     </div>
@@ -90,34 +103,39 @@ function RepoSetup({
 }
 
 function OnlineSetup({
+  provider,
   onSave,
   onBack
 }: {
+  provider: GitProvider
   onSave: (namespace: string, slug: string) => void
   onBack: () => void
 }): JSX.Element {
   const [namespace, setNamespace] = useState('')
   const [slug, setSlug] = useState('')
+  const gh = provider === 'github'
   return (
     <div className="mx-auto flex h-full max-w-md flex-col justify-center gap-3 p-6">
       <button onClick={onBack} className="self-start text-sm text-indigo-600 hover:underline dark:text-indigo-400">
         ← back
       </button>
-      <h2 className="text-lg font-medium">Configure the online repo</h2>
+      <h2 className="text-lg font-medium">Configure the {providerLabel(provider)} repo</h2>
       <p className="text-sm text-neutral-400">
-        Enter the Bitbucket workspace (Cloud) or project key (Server) and the repository slug.
+        {gh
+          ? 'Enter the GitHub owner (user or org) and the repository name.'
+          : 'Enter the Bitbucket workspace (Cloud) or project key (Server) and the repository slug.'}{' '}
         Credentials are set in ⚙️ Integrations.
       </p>
       <input
         value={namespace}
         onChange={(e) => setNamespace(e.target.value)}
-        placeholder="workspace / project key"
+        placeholder={gh ? 'owner (user / org)' : 'workspace / project key'}
         className="w-full rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
       />
       <input
         value={slug}
         onChange={(e) => setSlug(e.target.value)}
-        placeholder="repository slug"
+        placeholder={gh ? 'repository name' : 'repository slug'}
         className="w-full rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
       />
       <button
@@ -133,17 +151,19 @@ function OnlineSetup({
 
 function LocalSetup({
   project,
-  bb,
+  provider,
+  cfg,
   onLink,
   onBack
 }: {
   project: Project
-  bb: { type: 'cloud' | 'server'; baseUrl: string } | null
+  provider: GitProvider
+  cfg: HostCfg
   onLink: (path: string) => void
   onBack?: () => void
 }): JSX.Element {
   const mapped = !!project.bitbucketNamespace && !!project.bitbucketRepo
-  const [url, setUrl] = useState(() => deriveCloneUrl(project, bb))
+  const [url, setUrl] = useState(() => deriveCloneUrl(project, provider, cfg))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -189,7 +209,8 @@ function LocalSetup({
             {project.bitbucketNamespace}/{project.bitbucketRepo}
           </div>
           <div className="mt-0.5 text-xs text-neutral-400">
-            Bitbucket {bb ? (bb.type === 'server' ? 'Server/DC' : 'Cloud') : '(not configured)'}
+            {providerLabel(provider)}{' '}
+            {cfg ? (cfg.type === 'server' ? 'Server' : 'Cloud') : '(not configured)'}
           </div>
         </div>
       )}
@@ -327,14 +348,21 @@ function RepoPanel({
   const detected =
     !project.bitbucketNamespace && !project.bitbucketRepo && remote ? parseGitRemote(remote.url) : null
 
+  // Infer the hosted provider from the remote URL host (GitHub vs Bitbucket).
+  const detectedProvider: GitProvider = remote && /github/i.test(remote.url) ? 'github' : 'bitbucket'
+
   function acceptDetected(): void {
     if (!detected) return
     if (
       window.confirm(
-        `Link this project to Bitbucket repo "${detected.namespace}/${detected.slug}" detected from ${remote?.name}?`
+        `Link this project to ${providerLabel(detectedProvider)} repo "${detected.namespace}/${detected.slug}" detected from ${remote?.name}?`
       )
     ) {
-      onUpdate({ bitbucketNamespace: detected.namespace, bitbucketRepo: detected.slug })
+      onUpdate({
+        gitProvider: detectedProvider,
+        bitbucketNamespace: detected.namespace,
+        bitbucketRepo: detected.slug
+      })
     }
   }
 

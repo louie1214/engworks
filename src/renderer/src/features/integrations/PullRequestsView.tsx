@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { BitbucketPr, BitbucketPrDetail, Project } from '@shared/models'
+import type { BitbucketPr, BitbucketPrDetail, GitProvider, Project } from '@shared/models'
 import { Modal } from '../../components/Modal'
 import { DiffView } from '../git/DiffView'
 
@@ -10,6 +10,7 @@ export function PullRequestsView({ project }: { project: Project }): JSX.Element
   const [selected, setSelected] = useState<number | null>(null)
   const [showCreate, setShowCreate] = useState(false)
 
+  const provider: GitProvider = project.gitProvider ?? 'bitbucket'
   const ns = project.bitbucketNamespace
   const slug = project.bitbucketRepo
   const mapped = !!ns && !!slug
@@ -22,13 +23,13 @@ export function PullRequestsView({ project }: { project: Project }): JSX.Element
     setLoading(true)
     setError('')
     try {
-      setPrs(await window.api.integrations.bitbucketPrs(ns!, slug!))
+      setPrs(await window.api.integrations.prList(provider, ns!, slug!))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
       setLoading(false)
     }
-  }, [mapped, ns, slug])
+  }, [mapped, provider, ns, slug])
 
   useEffect(() => {
     reload()
@@ -39,7 +40,7 @@ export function PullRequestsView({ project }: { project: Project }): JSX.Element
       <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-neutral-400">
         <p className="text-lg">No repository linked</p>
         <p className="max-w-sm text-sm">
-          Set this project&apos;s Bitbucket workspace/project and repo in its settings (the ⋯ next to
+          Set this project&apos;s git provider and repo (owner + name) in its settings (the ⋯ next to
           its name) to see pull requests.
         </p>
       </div>
@@ -93,10 +94,18 @@ export function PullRequestsView({ project }: { project: Project }): JSX.Element
       </div>
 
       {selected != null && (
-        <PrDetailPanel ns={ns!} slug={slug!} id={selected} onClose={() => setSelected(null)} onChanged={reload} />
+        <PrDetailPanel
+          provider={provider}
+          ns={ns!}
+          slug={slug!}
+          id={selected}
+          onClose={() => setSelected(null)}
+          onChanged={reload}
+        />
       )}
       {showCreate && (
         <CreatePrDialog
+          provider={provider}
           ns={ns!}
           slug={slug!}
           onClose={() => setShowCreate(false)}
@@ -108,11 +117,13 @@ export function PullRequestsView({ project }: { project: Project }): JSX.Element
 }
 
 function CreatePrDialog({
+  provider,
   ns,
   slug,
   onClose,
   onCreated
 }: {
+  provider: GitProvider
   ns: string
   slug: string
   onClose: () => void
@@ -128,7 +139,7 @@ function CreatePrDialog({
 
   useEffect(() => {
     window.api.integrations
-      .bitbucketBranches(ns, slug)
+      .prBranches(provider, ns, slug)
       .then((list) => {
         setBranches(list)
         const def = list.find((b) => b === 'main' || b === 'master') ?? list[0] ?? ''
@@ -136,13 +147,13 @@ function CreatePrDialog({
         setSource(list.find((b) => b !== def) ?? '')
       })
       .catch(() => setBranches([])) // fall back to free-text inputs
-  }, [ns, slug])
+  }, [provider, ns, slug])
 
   async function submit(): Promise<void> {
     if (!title.trim() || !source.trim() || !target.trim()) return
     setBusy(true)
     setError('')
-    const res = await window.api.integrations.bitbucketCreatePr(ns, slug, {
+    const res = await window.api.integrations.prCreate(provider, ns, slug, {
       title: title.trim(),
       source: source.trim(),
       target: target.trim(),
@@ -211,12 +222,14 @@ function CreatePrDialog({
 }
 
 function PrDetailPanel({
+  provider,
   ns,
   slug,
   id,
   onClose,
   onChanged
 }: {
+  provider: GitProvider
   ns: string
   slug: string
   id: number
@@ -235,10 +248,10 @@ function PrDetailPanel({
     setError('')
     setDiff(null)
     window.api.integrations
-      .bitbucketPrDetail(ns, slug, id)
+      .prDetail(provider, ns, slug, id)
       .then(setDetail)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
-  }, [ns, slug, id])
+  }, [provider, ns, slug, id])
 
   async function toggleDiff(): Promise<void> {
     if (diff !== null) {
@@ -247,7 +260,7 @@ function PrDetailPanel({
     }
     setDiffLoading(true)
     try {
-      setDiff(await window.api.integrations.bitbucketPrDiff(ns, slug, id))
+      setDiff(await window.api.integrations.prDiff(provider, ns, slug, id))
     } catch (e) {
       setDiff(`Error loading diff: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
@@ -262,7 +275,7 @@ function PrDetailPanel({
   async function approve(): Promise<void> {
     setBusy(true)
     setNote('')
-    const res = await window.api.integrations.bitbucketApprovePr(ns, slug, id)
+    const res = await window.api.integrations.prApprove(provider, ns, slug, id)
     setBusy(false)
     setNote(res.message)
     if (res.ok) load()
@@ -272,7 +285,7 @@ function PrDetailPanel({
     if (!window.confirm(`Merge PR #${id} (${detail?.source} → ${detail?.target})?`)) return
     setBusy(true)
     setNote('')
-    const res = await window.api.integrations.bitbucketMergePr(ns, slug, id, detail?.version ?? null)
+    const res = await window.api.integrations.prMerge(provider, ns, slug, id, detail?.version ?? null)
     setBusy(false)
     setNote(res.message)
     if (res.ok) onChanged()

@@ -104,7 +104,7 @@ export function publicConfig(): IntegrationsPublic {
       insecureTLS: c.insecureTLS
     }
   }
-  return { jira: toPublic('jira'), bitbucket: toPublic('bitbucket') }
+  return { jira: toPublic('jira'), bitbucket: toPublic('bitbucket'), github: toPublic('github') }
 }
 
 export function saveConfig(service: IntegrationService, config: IntegrationConfig): void {
@@ -120,14 +120,20 @@ export function removeConfig(service: IntegrationService): void {
 export async function testConnection(service: IntegrationService): Promise<ConnectionResult> {
   try {
     const cfg = requireConfig(service)
-    const headers = { Authorization: authHeader(cfg) }
     let url: string
-    if (service === 'jira') {
+    let headers: Record<string, string>
+    if (service === 'github') {
+      url = `${githubApiBase(cfg)}/user`
+      headers = githubHeaders(cfg)
+    } else if (service === 'jira') {
       url = `${cfg.baseUrl.replace(/\/$/, '')}/rest/api/2/myself`
+      headers = { Authorization: authHeader(cfg) }
     } else if (cfg.type === 'cloud') {
       url = `${BITBUCKET_CLOUD_API}/user`
+      headers = { Authorization: authHeader(cfg) }
     } else {
       url = `${cfg.baseUrl.replace(/\/$/, '')}/rest/api/1.0/users?limit=1`
+      headers = { Authorization: authHeader(cfg) }
     }
     const res = await httpGet(url, headers, cfg.insecureTLS)
     if (res.status >= 200 && res.status < 300) return { ok: true, message: 'Connection OK' }
@@ -520,4 +526,146 @@ export async function bitbucketMergePr(
   return ok2xx(res.status)
     ? { ok: true, message: 'Merged' }
     : { ok: false, message: `Bitbucket HTTP ${res.status}: ${res.body.slice(0, 300)}` }
+}
+
+// ---- GitHub ----
+
+const GITHUB_CLOUD_API = 'https://api.github.com'
+
+/** REST API base: github.com/Enterprise Cloud vs self-hosted Enterprise Server (<host>/api/v3). */
+function githubApiBase(cfg: IntegrationConfig): string {
+  return cfg.type === 'cloud' ? GITHUB_CLOUD_API : `${cfg.baseUrl.replace(/\/$/, '')}/api/v3`
+}
+
+/** GitHub requires a User-Agent; token auth via Bearer + the GitHub Accept header. */
+function githubHeaders(cfg: IntegrationConfig, accept = 'application/vnd.github+json'): Record<string, string> {
+  return {
+    Authorization: `Bearer ${cfg.token}`,
+    Accept: accept,
+    'User-Agent': 'EngWorks'
+  }
+}
+
+function githubFail(res: HttpResult): never {
+  throw new Error(`GitHub HTTP ${res.status}: ${res.body.slice(0, 300)}`)
+}
+
+export async function githubOpenPrs(owner: string, repo: string): Promise<BitbucketPr[]> {
+  const cfg = requireConfig('github')
+  const url = `${githubApiBase(cfg)}/repos/${owner}/${repo}/pulls?state=open&per_page=50`
+  const res = await httpGet(url, githubHeaders(cfg), cfg.insecureTLS)
+  if (!ok2xx(res.status)) githubFail(res)
+  const data = JSON.parse(res.body) as {
+    number: number
+    title: string
+    user?: { login?: string }
+    head?: { ref?: string }
+    base?: { ref?: string }
+    html_url?: string
+  }[]
+  return (data ?? []).map((p) => ({
+    id: p.number,
+    title: p.title,
+    author: p.user?.login ?? '',
+    source: p.head?.ref ?? '',
+    target: p.base?.ref ?? '',
+    url: p.html_url ?? ''
+  }))
+}
+
+export async function githubPrDetail(owner: string, repo: string, id: number): Promise<BitbucketPrDetail> {
+  const cfg = requireConfig('github')
+  const base = githubApiBase(cfg)
+  const res = await httpGet(`${base}/repos/${owner}/${repo}/pulls/${id}`, githubHeaders(cfg), cfg.insecureTLS)
+  if (!ok2xx(res.status)) githubFail(res)
+  const p = JSON.parse(res.body) as {
+    number: number
+    title: string
+    body?: string
+    state?: string
+    merged?: boolean
+    user?: { login?: string }
+    head?: { ref?: string }
+    base?: { ref?: string }
+    html_url?: string
+  }
+
+  // Reviewers/approvals come from the reviews endpoint (latest state per reviewer).
+  const reviewers: { name: string; approved: boolean }[] = []
+  const rr = await httpGet(`${base}/repos/${owner}/${repo}/pulls/${id}/reviews?per_page=100`, githubHeaders(cfg), cfg.insecureTLS)
+  if (ok2xx(rr.status)) {
+    const reviews = JSON.parse(rr.body) as { user?: { login?: string }; state?: string }[]
+    const latest = new Map<string, string>()
+    for (const rv of reviews) {
+      const login = rv.user?.login
+      if (login && rv.state) latest.set(login, rv.state)
+    }
+    for (const [name, state] of latest) reviewers.push({ name, approved: state === 'APPROVED' })
+  }
+
+  return {
+    id: p.number,
+    title: p.title,
+    description: p.body ?? '',
+    author: p.user?.login ?? '',
+    source: p.head?.ref ?? '',
+    target: p.base?.ref ?? '',
+    state: p.merged ? 'MERGED' : (p.state ?? '').toUpperCase(),
+    reviewers,
+    url: p.html_url ?? '',
+    version: null
+  }
+}
+
+export async function githubPrDiff(owner: string, repo: string, id: number): Promise<string> {
+  const cfg = requireConfig('github')
+  const url = `${githubApiBase(cfg)}/repos/${owner}/${repo}/pulls/${id}`
+  const res = await httpGet(url, githubHeaders(cfg, 'application/vnd.github.v3.diff'), cfg.insecureTLS)
+  if (!ok2xx(res.status)) githubFail(res)
+  return res.body
+}
+
+export async function githubBranches(owner: string, repo: string): Promise<string[]> {
+  const cfg = requireConfig('github')
+  const url = `${githubApiBase(cfg)}/repos/${owner}/${repo}/branches?per_page=100`
+  const res = await httpGet(url, githubHeaders(cfg), cfg.insecureTLS)
+  if (!ok2xx(res.status)) githubFail(res)
+  const d = JSON.parse(res.body) as { name?: string }[]
+  return (d ?? []).map((b) => b.name ?? '').filter(Boolean)
+}
+
+export async function githubCreatePr(
+  owner: string,
+  repo: string,
+  input: BitbucketCreatePrInput
+): Promise<ConnectionResult> {
+  const cfg = requireConfig('github')
+  const url = `${githubApiBase(cfg)}/repos/${owner}/${repo}/pulls`
+  const res = await httpSend('POST', url, githubHeaders(cfg), cfg.insecureTLS, {
+    title: input.title,
+    body: input.description,
+    head: input.source,
+    base: input.target
+  })
+  return ok2xx(res.status)
+    ? { ok: true, message: 'Pull request created' }
+    : { ok: false, message: `GitHub HTTP ${res.status}: ${res.body.slice(0, 300)}` }
+}
+
+export async function githubApprovePr(owner: string, repo: string, id: number): Promise<ConnectionResult> {
+  const cfg = requireConfig('github')
+  const url = `${githubApiBase(cfg)}/repos/${owner}/${repo}/pulls/${id}/reviews`
+  const res = await httpSend('POST', url, githubHeaders(cfg), cfg.insecureTLS, { event: 'APPROVE' })
+  return ok2xx(res.status)
+    ? { ok: true, message: 'Approved' }
+    : { ok: false, message: `GitHub HTTP ${res.status}: ${res.body.slice(0, 300)}` }
+}
+
+export async function githubMergePr(owner: string, repo: string, id: number): Promise<ConnectionResult> {
+  const cfg = requireConfig('github')
+  const url = `${githubApiBase(cfg)}/repos/${owner}/${repo}/pulls/${id}/merge`
+  const res = await httpSend('PUT', url, githubHeaders(cfg), cfg.insecureTLS, {})
+  return ok2xx(res.status)
+    ? { ok: true, message: 'Merged' }
+    : { ok: false, message: `GitHub HTTP ${res.status}: ${res.body.slice(0, 300)}` }
 }

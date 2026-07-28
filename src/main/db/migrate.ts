@@ -279,6 +279,15 @@ const MIGRATIONS: Migration[] = [
       )`,
       `CREATE INDEX IF NOT EXISTS idx_bookmarks_project ON bookmarks(project_id)`
     ]
+  },
+  {
+    // Per-project hosted git provider (Bitbucket or GitHub). Backfill existing repo mappings to
+    // 'bitbucket' so current projects keep their Pull Requests / clone behavior.
+    id: '0019_git_provider',
+    statements: [
+      `ALTER TABLE projects ADD COLUMN git_provider TEXT`,
+      `UPDATE projects SET git_provider = 'bitbucket' WHERE bitbucket_namespace IS NOT NULL AND bitbucket_repo IS NOT NULL`
+    ]
   }
 ]
 

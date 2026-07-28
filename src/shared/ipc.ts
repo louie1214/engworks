@@ -52,7 +52,8 @@ import type {
   JiraCreateResult,
   BitbucketPr,
   BitbucketPrDetail,
-  BitbucketCreatePrInput
+  BitbucketCreatePrInput,
+  GitProvider
 } from './models'
 
 /** IPC channel names. Keep in sync with handlers (main) and the preload bridge. */
@@ -178,13 +179,13 @@ export const IPC = {
   jiraAddComment: 'integrations:jiraAddComment',
   jiraProjectIssueTypes: 'integrations:jiraProjectIssueTypes',
   jiraCreateIssue: 'integrations:jiraCreateIssue',
-  bitbucketPrs: 'integrations:bitbucketPrs',
-  bitbucketPrDetail: 'integrations:bitbucketPrDetail',
-  bitbucketPrDiff: 'integrations:bitbucketPrDiff',
-  bitbucketBranches: 'integrations:bitbucketBranches',
-  bitbucketCreatePr: 'integrations:bitbucketCreatePr',
-  bitbucketApprovePr: 'integrations:bitbucketApprovePr',
-  bitbucketMergePr: 'integrations:bitbucketMergePr'
+  prList: 'pr:list',
+  prDetail: 'pr:detail',
+  prDiff: 'pr:diff',
+  prBranches: 'pr:branches',
+  prCreate: 'pr:create',
+  prApprove: 'pr:approve',
+  prMerge: 'pr:merge'
 } as const
 
 /**
@@ -355,12 +356,13 @@ export interface Api {
       projectKey: string,
       input: { summary: string; description: string; issueTypeId: string; assignToMe?: boolean }
     ): Promise<JiraCreateResult>
-    bitbucketPrs(namespace: string, slug: string): Promise<BitbucketPr[]>
-    bitbucketPrDetail(namespace: string, slug: string, id: number): Promise<BitbucketPrDetail>
-    bitbucketPrDiff(namespace: string, slug: string, id: number): Promise<string>
-    bitbucketBranches(namespace: string, slug: string): Promise<string[]>
-    bitbucketCreatePr(namespace: string, slug: string, input: BitbucketCreatePrInput): Promise<ConnectionResult>
-    bitbucketApprovePr(namespace: string, slug: string, id: number): Promise<ConnectionResult>
-    bitbucketMergePr(namespace: string, slug: string, id: number, version: number | null): Promise<ConnectionResult>
+    // Provider-agnostic pull-request API (Bitbucket or GitHub); `ns`/`slug` are owner/repo.
+    prList(provider: GitProvider, ns: string, slug: string): Promise<BitbucketPr[]>
+    prDetail(provider: GitProvider, ns: string, slug: string, id: number): Promise<BitbucketPrDetail>
+    prDiff(provider: GitProvider, ns: string, slug: string, id: number): Promise<string>
+    prBranches(provider: GitProvider, ns: string, slug: string): Promise<string[]>
+    prCreate(provider: GitProvider, ns: string, slug: string, input: BitbucketCreatePrInput): Promise<ConnectionResult>
+    prApprove(provider: GitProvider, ns: string, slug: string, id: number): Promise<ConnectionResult>
+    prMerge(provider: GitProvider, ns: string, slug: string, id: number, version: number | null): Promise<ConnectionResult>
   }
 }

@@ -29,9 +29,11 @@ export interface Project {
   repoPath: string | null
   /** Jira project key to scope this project's issues (e.g. "NET"). Null = show all my issues. */
   jiraProjectKey: string | null
-  /** Bitbucket workspace (Cloud) or project key (Server) that owns the repo. */
+  /** Which hosted git provider this project uses for Pull Requests / clone URL. Null = none. */
+  gitProvider: GitProvider | null
+  /** Repo owner: Bitbucket workspace (Cloud) / project key (Server), or GitHub owner (user/org). */
   bitbucketNamespace: string | null
-  /** Bitbucket repository slug. */
+  /** Repo slug: Bitbucket repository slug or GitHub repository name. */
   bitbucketRepo: string | null
   sortOrder: number
   createdAt: number
@@ -136,6 +138,7 @@ export type ProjectUpdateInput = Partial<
     | 'groupId'
     | 'repoPath'
     | 'jiraProjectKey'
+    | 'gitProvider'
     | 'bitbucketNamespace'
     | 'bitbucketRepo'
     | 'sortOrder'
@@ -345,7 +348,9 @@ export interface GitStash {
 // ---- Integrations (Jira / Bitbucket) ----
 
 export type IntegrationType = 'cloud' | 'server'
-export type IntegrationService = 'jira' | 'bitbucket'
+export type IntegrationService = 'jira' | 'bitbucket' | 'github'
+/** Hosted git provider used for a project's Pull Requests + clone URL. */
+export type GitProvider = 'bitbucket' | 'github'
 
 /** Full config incl. token — only ever lives in the main process / secure storage. */
 export interface IntegrationConfig {
@@ -371,6 +376,7 @@ export interface IntegrationPublicConfig {
 export interface IntegrationsPublic {
   jira: IntegrationPublicConfig | null
   bitbucket: IntegrationPublicConfig | null
+  github: IntegrationPublicConfig | null
 }
 
 export interface JiraIssue {
