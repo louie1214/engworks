@@ -15,6 +15,9 @@ jobs:
   build:
     strategy:
       fail-fast: false
+      # Serialize the platform jobs: the first creates the GitHub draft release, the second
+      # finds and appends to it. Running them in parallel races and produces two split drafts.
+      max-parallel: 1
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
