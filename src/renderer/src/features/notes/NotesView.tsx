@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { Note, Project } from '@shared/models'
 import { NoteEditor } from './NoteEditor'
 
@@ -46,15 +46,38 @@ export function NotesView({ project }: { project: Project }): JSX.Element {
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const [dropRoot, setDropRoot] = useState(false)
 
+  const didRestore = useRef(false)
   const reload = useCallback(async () => {
     const list = await window.api.notes.list(project.id)
     setNotes(list)
-    setSelectedId((cur) => (list.some((n) => n.id === cur) ? cur : (list[0]?.id ?? null)))
+    const has = (id: string | null): string | null => (id && list.some((n) => n.id === id) ? id : null)
+    const saved = localStorage.getItem(`engworks:lastNote:${project.id}`)
+    setSelectedId((cur) => has(cur) ?? has(saved) ?? (list[0]?.id ?? null))
+    // On first load, restore the last-viewed note and expand its ancestors so it's visible.
+    if (!didRestore.current) {
+      didRestore.current = true
+      const target = has(saved)
+      if (target) {
+        const byId = new Map(list.map((n) => [n.id, n]))
+        const toOpen = new Set<string>()
+        let p = byId.get(target)?.parentId ?? null
+        while (p) {
+          toOpen.add(p)
+          p = byId.get(p)?.parentId ?? null
+        }
+        if (toOpen.size) setExpanded((prev) => new Set([...prev, ...toOpen]))
+      }
+    }
   }, [project.id])
 
   useEffect(() => {
     reload()
   }, [reload])
+
+  // Remember the last note the user viewed in this project, restored on return.
+  useEffect(() => {
+    if (selectedId) localStorage.setItem(`engworks:lastNote:${project.id}`, selectedId)
+  }, [selectedId, project.id])
 
   async function addNote(parentId: string | null): Promise<void> {
     const note = await window.api.notes.create({ projectId: project.id, parentId })

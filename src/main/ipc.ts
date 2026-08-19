@@ -313,8 +313,10 @@ export function registerIpcHandlers(): void {
   // ---- Board (canvas) ----
   ipcMain.handle(IPC.canvasListBoards, (_e, projectId: string) => canvas.listBoards(projectId))
   ipcMain.handle(IPC.canvasEnsureBoards, (_e, projectId: string) => canvas.ensureBoards(projectId))
-  ipcMain.handle(IPC.canvasCreateBoard, (_e, projectId: string, name: string) =>
-    canvas.createBoard(projectId, name)
+  ipcMain.handle(
+    IPC.canvasCreateBoard,
+    (_e, projectId: string, name: string, type: import('@shared/models').BoardType = 'standard') =>
+      canvas.createBoard(projectId, name, type)
   )
   ipcMain.handle(IPC.canvasRenameBoard, (_e, id: string, name: string) => canvas.renameBoard(id, name))
   ipcMain.handle(IPC.canvasDeleteBoard, (_e, id: string) => canvas.deleteBoard(id))

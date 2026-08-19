@@ -288,6 +288,15 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE projects ADD COLUMN git_provider TEXT`,
       `UPDATE projects SET git_provider = 'bitbucket' WHERE bitbucket_namespace IS NOT NULL AND bitbucket_repo IS NOT NULL`
     ]
+  },
+  {
+    // Board type: existing boards are free-form 'standard'; 'mindmap' is the new auto-laid-out type.
+    id: '0020_board_type',
+    statements: [`ALTER TABLE boards ADD COLUMN type TEXT NOT NULL DEFAULT 'standard'`]
+  },
+  {
+    id: '0021_task_assigned_to',
+    statements: [`ALTER TABLE tasks ADD COLUMN assigned_to TEXT NOT NULL DEFAULT ''`]
   }
 ]
 

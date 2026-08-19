@@ -99,8 +99,8 @@ export default function App(): JSX.Element {
             </header>
             <section className="min-h-0 flex-1 overflow-hidden">
               {currentTab === 'tasks' && <TasksView project={selected} />}
-              {currentTab === 'notes' && <NotesView project={selected} />}
-              {currentTab === 'board' && <BoardView project={selected} />}
+              {currentTab === 'notes' && <NotesView key={selected.id} project={selected} />}
+              {currentTab === 'board' && <BoardView key={selected.id} project={selected} />}
               {currentTab === 'documents' && <DocumentsView project={selected} />}
               {currentTab === 'bookmarks' && <BookmarksView project={selected} />}
               {currentTab === 'time' && <ProjectTimeView project={selected} />}

@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useEditor, EditorContent } from '@tiptap/react'
+import { useEditor, EditorContent, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import TextStyle from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
@@ -13,21 +13,37 @@ const TEXT_COLORS = ['#0f172a', '#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c
 /**
  * Inline rich-text editor for a single canvas node. Mounted only while editing; formatting
  * (bold/italic/size/color/highlight) applies to the current selection. Saves on blur via onDone.
+ * When `enterSaves` is set (mindmap boards), plain Enter commits and modifier+Enter inserts a line
+ * break — this keeps mindmap branching a keyboard-only flow.
  */
 export function NodeTextEditor({
   node,
   baseStyle,
   align,
   onAlign,
-  onDone
+  onDone,
+  enterSaves = false
 }: {
   node: CanvasNode
   baseStyle: CSSProperties
   align: CanvasAlign
   onAlign: (align: CanvasAlign) => void
   onDone: (content: string, text: string) => void
+  enterSaves?: boolean
 }): JSX.Element {
   const doneRef = useRef(false)
+  const editorRef = useRef<Editor | null>(null)
+  const enterSavesRef = useRef(enterSaves)
+  enterSavesRef.current = enterSaves
+
+  // Fire once — a stray blur during unmount shouldn't trigger a second save/history entry.
+  const finish = (): void => {
+    const ed = editorRef.current
+    if (!ed || doneRef.current) return
+    doneRef.current = true
+    onDone(ed.getHTML(), ed.getText())
+  }
+
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -38,14 +54,25 @@ export function NodeTextEditor({
     ],
     content: node.content || (node.text ? `<p>${escapeHtml(node.text)}</p>` : ''),
     autofocus: 'end',
-    editorProps: { attributes: { class: 'outline-none' } },
-    // Fire once — a stray blur during unmount shouldn't trigger a second save/history entry.
-    onBlur: ({ editor }) => {
-      if (doneRef.current) return
-      doneRef.current = true
-      onDone(editor.getHTML(), editor.getText())
-    }
+    editorProps: {
+      attributes: { class: 'outline-none' },
+      handleKeyDown: (_view, event) => {
+        if (!enterSavesRef.current || event.key !== 'Enter') return false
+        event.preventDefault()
+        // Stop the keystroke from also reaching BoardView's window listener, which would
+        // otherwise create a sibling node off the same Enter.
+        event.stopPropagation()
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+          editorRef.current?.chain().focus().setHardBreak().run() // modifier+Enter = new line
+        } else {
+          finish() // plain Enter = save
+        }
+        return true
+      }
+    },
+    onBlur: () => finish()
   })
+  editorRef.current = editor
 
   function bumpSize(delta: number): void {
     if (!editor) return

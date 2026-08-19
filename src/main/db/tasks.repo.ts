@@ -37,6 +37,7 @@ export function createTask(input: TaskCreateInput): Task {
     priority: input.priority ?? 0,
     dueDate: input.dueDate ?? null,
     jiraIssueKey: input.jiraIssueKey ?? null,
+    assignedTo: input.assignedTo ?? '',
     sortOrder: ts,
     createdAt: ts,
     updatedAt: ts,

@@ -3,6 +3,7 @@ import type {
   BillingCodeCreateInput,
   BillingCodeUpdateInput,
   Board,
+  BoardType,
   CanvasNode,
   CanvasEdge,
   CanvasDrawing,
@@ -285,7 +286,7 @@ export interface Api {
   canvas: {
     listBoards(projectId: string): Promise<Board[]>
     ensureBoards(projectId: string): Promise<Board[]>
-    createBoard(projectId: string, name: string): Promise<Board>
+    createBoard(projectId: string, name: string, type?: BoardType): Promise<Board>
     renameBoard(id: string, name: string): Promise<void>
     deleteBoard(id: string): Promise<void>
     nodes(boardId: string): Promise<CanvasNode[]>

@@ -62,6 +62,8 @@ export const tasks = sqliteTable('tasks', {
   dueDate: integer('due_date'),
   // Linked Jira issue key (e.g. "NET-123"). Null = not linked.
   jiraIssueKey: text('jira_issue_key'),
+  // Free-text assignee for the user's own reference (not integrated with anything).
+  assignedTo: text('assigned_to').notNull().default(''),
   sortOrder: integer('sort_order').notNull().default(0),
   ...timestamps
 })
@@ -157,6 +159,8 @@ export const boards = sqliteTable('boards', {
     .notNull()
     .references(() => projects.id),
   name: text('name').notNull().default('Board'),
+  // 'standard' (free-form canvas) | 'mindmap' (auto-laid-out hierarchy).
+  type: text('type').notNull().default('standard'),
   sortOrder: integer('sort_order').notNull().default(0),
   ...timestamps
 })

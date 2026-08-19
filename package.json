@@ -1,6 +1,6 @@
 {
   "name": "engworks",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "EngWorks — local-first desktop app for tracking development and network-engineering projects",
   "main": "./out/main/index.js",
   "author": "Louis Mancone",
@@ -21,6 +21,7 @@
     "better-sqlite3": "^11.8.1",
     "drizzle-orm": "^0.38.4",
     "electron-updater": "^6.8.9",
+    "turndown": "^7.2.4",
     "uuid": "^11.0.5"
   },
   "devDependencies": {
@@ -37,6 +38,7 @@
     "@types/better-sqlite3": "^7.6.12",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@types/turndown": "^5.0.6",
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",

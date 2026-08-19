@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import type { ReactNode } from 'react'
 import { PromptDialog } from '../../components/PromptDialog'
+import { noteHtmlToMarkdown } from './markdown'
 
 const HIGHLIGHT_COLORS = ['#fef08a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#fed7aa']
 
@@ -15,7 +16,14 @@ const FONT_SIZES = [
 /** Formatting toolbar for the note editor. */
 export function NoteToolbar({ editor }: { editor: Editor | null }): JSX.Element | null {
   const [showLink, setShowLink] = useState(false)
+  const [copiedMd, setCopiedMd] = useState(false)
   if (!editor) return null
+
+  async function copyMarkdown(): Promise<void> {
+    await navigator.clipboard.writeText(noteHtmlToMarkdown(editor!.getHTML()))
+    setCopiedMd(true)
+    setTimeout(() => setCopiedMd(false), 1500)
+  }
 
   const linkActive = editor.isActive('link')
   const currentHref = (editor.getAttributes('link').href as string) || 'https://'
@@ -163,6 +171,12 @@ export function NoteToolbar({ editor }: { editor: Editor | null }): JSX.Element 
       </Btn>
       <Btn onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} label="Redo">
         ↷
+      </Btn>
+
+      <Divider />
+
+      <Btn onClick={copyMarkdown} active={copiedMd} label="Copy note as Markdown">
+        <span className="text-xs font-semibold">{copiedMd ? '✓ MD' : 'MD'}</span>
       </Btn>
 
       {showLink && (

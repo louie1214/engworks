@@ -41,6 +41,7 @@ export function TaskCard({
   const [expanded, setExpanded] = useState(false)
   const [description, setDescription] = useState(task.description)
   const [dueStr, setDueStr] = useState(toDateInput(task.dueDate))
+  const [assignedTo, setAssignedTo] = useState(task.assignedTo)
   const [jira, setJira] = useState(task.jiraIssueKey ?? '')
   const [showCreateJira, setShowCreateJira] = useState(false)
   const [picker, setPicker] = useState<{ loading: boolean; issues: JiraIssue[] } | null>(null)
@@ -78,9 +79,20 @@ export function TaskCard({
     if (next !== task.dueDate) onChange({ dueDate: next })
   }
 
+  function commitAssignedTo(): void {
+    const next = assignedTo.trim()
+    if (next !== task.assignedTo) onChange({ assignedTo: next })
+  }
+
   return (
     <div
       draggable
+      onMouseDown={(e) => {
+        // mousedown fires before the browser starts a drag: disable card-dragging when the press
+        // lands in a text field so selecting text (even from the empty end) works normally.
+        const inField = !!(e.target as HTMLElement).closest('input, textarea, select')
+        e.currentTarget.draggable = !inField
+      }}
       onDragStart={onDragStart}
       className="group cursor-grab rounded-md border border-neutral-200 bg-white p-3 shadow-sm active:cursor-grabbing dark:border-neutral-700 dark:bg-neutral-800"
     >
@@ -111,8 +123,13 @@ export function TaskCard({
         </button>
       </div>
 
-      <div className="mt-2 flex items-center gap-3 pl-4 text-xs">
+      <div className="mt-2 flex flex-wrap items-center gap-3 pl-4 text-xs">
         <span className={`font-medium ${priority.className}`}>{priority.label}</span>
+        {task.assignedTo.trim() && (
+          <span className="text-neutral-500" title={`Assigned to ${task.assignedTo}`}>
+            👤 {task.assignedTo}
+          </span>
+        )}
         {task.dueDate && (
           <span className="text-neutral-500">Due {new Date(task.dueDate).toLocaleDateString()}</span>
         )}
@@ -166,6 +183,15 @@ export function TaskCard({
             rows={3}
             placeholder="Add more detail…"
             className="w-full resize-y rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
+          />
+
+          <label className="block text-xs font-medium text-neutral-500">Assigned to</label>
+          <input
+            value={assignedTo}
+            onChange={(e) => setAssignedTo(e.target.value)}
+            onBlur={commitAssignedTo}
+            placeholder="Name (for your reference)"
+            className="w-full rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-indigo-500 dark:border-neutral-600"
           />
 
           <label className="block text-xs font-medium text-neutral-500">Priority</label>

@@ -76,7 +76,7 @@ const api: Api = {
   canvas: {
     listBoards: (projectId) => ipcRenderer.invoke(IPC.canvasListBoards, projectId),
     ensureBoards: (projectId) => ipcRenderer.invoke(IPC.canvasEnsureBoards, projectId),
-    createBoard: (projectId, name) => ipcRenderer.invoke(IPC.canvasCreateBoard, projectId, name),
+    createBoard: (projectId, name, type) => ipcRenderer.invoke(IPC.canvasCreateBoard, projectId, name, type),
     renameBoard: (id, name) => ipcRenderer.invoke(IPC.canvasRenameBoard, id, name),
     deleteBoard: (id) => ipcRenderer.invoke(IPC.canvasDeleteBoard, id),
     nodes: (boardId) => ipcRenderer.invoke(IPC.canvasNodes, boardId),

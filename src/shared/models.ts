@@ -50,6 +50,7 @@ export interface Task {
   priority: TaskPriority
   dueDate: number | null
   jiraIssueKey: string | null
+  assignedTo: string
   sortOrder: number
   createdAt: number
   updatedAt: number
@@ -163,10 +164,12 @@ export interface CanvasPoint {
   y: number
 }
 
+export type BoardType = 'standard' | 'mindmap'
 export interface Board {
   id: string
   projectId: string
   name: string
+  type: BoardType
   sortOrder: number
   createdAt: number
   updatedAt: number
@@ -481,10 +484,14 @@ export interface TaskCreateInput {
   priority?: TaskPriority
   dueDate?: number | null
   jiraIssueKey?: string | null
+  assignedTo?: string
 }
 
 export type TaskUpdateInput = Partial<
-  Pick<Task, 'title' | 'description' | 'status' | 'priority' | 'dueDate' | 'jiraIssueKey' | 'sortOrder'>
+  Pick<
+    Task,
+    'title' | 'description' | 'status' | 'priority' | 'dueDate' | 'jiraIssueKey' | 'assignedTo' | 'sortOrder'
+  >
 >
 
 export interface NoteCreateInput {

@@ -27,9 +27,9 @@ export function listBoards(projectId: string): Board[] {
     .all() as Board[]
 }
 
-export function createBoard(projectId: string, name: string): Board {
+export function createBoard(projectId: string, name: string, type: Board['type'] = 'standard'): Board {
   const ts = now()
-  const row = { id: uuid(), projectId, name, sortOrder: ts, createdAt: ts, updatedAt: ts, deletedAt: null }
+  const row = { id: uuid(), projectId, name, type, sortOrder: ts, createdAt: ts, updatedAt: ts, deletedAt: null }
   getDb().insert(boards).values(row).run()
   return row as Board
 }
@@ -50,14 +50,22 @@ export function deleteBoard(id: string): void {
 }
 
 /**
- * Return a project's boards, creating a default one if none exist and adopting any legacy
- * (pre-multi-board) nodes/edges that have no board_id into it.
+ * Return a project's boards. If none exist but the project has legacy (pre-multi-board) nodes/edges
+ * with no board_id, adopt them into a default board. A genuinely new project returns an empty list
+ * so the UI can prompt the user to choose their first board's type.
  */
 export function ensureBoards(projectId: string): Board[] {
   const existing = listBoards(projectId)
   if (existing.length > 0) return existing
-  const board = createBoard(projectId, 'Board 1')
   const db = getDb()
+  const orphan = db
+    .select({ id: canvasNodes.id })
+    .from(canvasNodes)
+    .where(and(eq(canvasNodes.projectId, projectId), isNull(canvasNodes.boardId), isNull(canvasNodes.deletedAt)))
+    .limit(1)
+    .all()
+  if (orphan.length === 0) return [] // new project — let the user pick the first board's type
+  const board = createBoard(projectId, 'Board 1')
   const ts = now()
   db.update(canvasNodes)
     .set({ boardId: board.id, updatedAt: ts })
