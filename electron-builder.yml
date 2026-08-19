@@ -28,14 +28,13 @@ mac:
     NSBluetoothAlwaysUsageDescription: null
     NSBluetoothPeripheralUsageDescription: null
     NSAppTransportSecurity: null
-  # Developer ID signing + notarization. electron-builder imports the cert from CSC_LINK/
-  # CSC_KEY_PASSWORD and auto-discovers the "Developer ID Application" identity; hardened runtime
-  # is required for notarization. `notarize: true` uses notarytool with the APPLE_ID /
-  # APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID env vars (default Electron entitlements apply).
-  # When CSC_LINK is absent (local/dev/fork builds) electron-builder skips signing and the
-  # afterPack hook falls back to ad-hoc so the app still runs.
-  hardenedRuntime: true
-  notarize: true
+  # INTERIM (Developer ID cert on hold during org restructuring): disable electron-builder's own
+  # signing so the afterPack hook (build/mac-afterpack.js) cleans the Info.plist and ad-hoc signs.
+  # Ad-hoc builds run once quarantine is removed (`/usr/bin/xattr -dr com.apple.quarantine`), the
+  # team's current install path. RE-ENABLE Developer ID signing + notarization when the cert lands:
+  # remove `identity: null`, add `hardenedRuntime: true` + `notarize: true`, and restore the
+  # CSC_LINK/CSC_KEY_PASSWORD/APPLE_* env in .github/workflows/release.yml.
+  identity: null
 afterPack: build/mac-afterpack.js
 win:
   target:

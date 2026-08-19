@@ -41,11 +41,8 @@ jobs:
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # macOS Developer ID cert — gated to the macOS runner so the Windows job doesn't try to
-          # sign its .exe with the mac .p12 (CSC_LINK is used by electron-builder on both platforms).
-          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.CSC_LINK || '' }}
-          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.CSC_KEY_PASSWORD || '' }}
-          # Notarization (notarytool via Apple ID). Only consumed by the macOS build.
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # INTERIM: Developer ID cert on hold, so the mac build is ad-hoc signed (identity: null in
+          # electron-builder.yml → afterPack hook ad-hoc signs when CSC_LINK is absent). Do NOT pass
+          # CSC_LINK/APPLE_* here, or electron-builder would try to sign+notarize and fail. Restore
+          # the CSC_LINK/CSC_KEY_PASSWORD/APPLE_ID/APPLE_APP_SPECIFIC_PASSWORD/APPLE_TEAM_ID env
+          # (gating CSC_LINK to the macOS runner) once the Developer ID cert is available again.
