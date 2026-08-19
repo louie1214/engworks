@@ -701,6 +701,8 @@ export function BoardView({ project }: { project: Project }): JSX.Element {
                   <NodeTextEditor
                     node={node}
                     baseStyle={textStyle}
+                    align={node.align}
+                    onAlign={(a) => patchNode(node.id, { align: a })}
                     onDone={(content, text) => {
                       setEditing(null)
                       if (content !== node.content || text !== node.text)
@@ -710,10 +712,10 @@ export function BoardView({ project }: { project: Project }): JSX.Element {
                 ) : (
                   <div
                     style={textStyle}
-                    className={`flex h-full w-full items-center ${justify} whitespace-pre-wrap p-2 [&_p]:m-0`}
+                    className={`flex h-full w-full items-center ${justify} whitespace-pre-wrap p-2`}
                   >
                     {hasContent ? (
-                      <div className="w-full" dangerouslySetInnerHTML={{ __html: node.content }} />
+                      <div className="rich-content w-full" dangerouslySetInnerHTML={{ __html: node.content }} />
                     ) : (
                       node.text ||
                       (node.shape === 'text' ? (

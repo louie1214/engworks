@@ -28,70 +28,103 @@ body {
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Minimal styling for the TipTap editor content area. */
+/* Rich-text styling shared by the live TipTap editor (.ProseMirror) and statically rendered
+   content (.rich-content) — so a note or board node looks identical whether or not it's being
+   edited. (Board node display uses .rich-content via dangerouslySetInnerHTML.) */
 .ProseMirror {
   outline: none;
   min-height: 100%;
 }
-.ProseMirror p {
+.ProseMirror p,
+.rich-content p {
   margin: 0.5rem 0;
+  /* Keep empty paragraphs (blank lines) from collapsing in static content. */
+  min-height: 1.2em;
 }
-.ProseMirror h1 {
+.ProseMirror h1,
+.rich-content h1 {
   font-size: 1.5rem;
   font-weight: 700;
   margin: 1rem 0 0.5rem;
 }
-.ProseMirror h2 {
+.ProseMirror h2,
+.rich-content h2 {
   font-size: 1.25rem;
   font-weight: 700;
   margin: 0.75rem 0 0.5rem;
 }
-.ProseMirror ul {
+.ProseMirror ul,
+.rich-content ul {
   list-style: disc;
   padding-left: 1.5rem;
 }
-.ProseMirror ol {
+.ProseMirror ol,
+.rich-content ol {
   list-style: decimal;
   padding-left: 1.5rem;
 }
-.ProseMirror ul[data-type='taskList'] {
+.ProseMirror ul[data-type='taskList'],
+.rich-content ul[data-type='taskList'] {
   list-style: none;
   padding-left: 0.5rem;
 }
-.ProseMirror ul[data-type='taskList'] li {
+.ProseMirror ul[data-type='taskList'] li,
+.rich-content ul[data-type='taskList'] li {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
 }
-.ProseMirror ul[data-type='taskList'] li > label {
+.ProseMirror ul[data-type='taskList'] li > label,
+.rich-content ul[data-type='taskList'] li > label {
   margin-top: 0.2rem;
 }
-.ProseMirror ul[data-type='taskList'] li > div {
+.ProseMirror ul[data-type='taskList'] li > div,
+.rich-content ul[data-type='taskList'] li > div {
   flex: 1 1 auto;
 }
-.ProseMirror a {
+.ProseMirror a,
+.rich-content a {
   color: #6366f1;
   text-decoration: underline;
   cursor: pointer;
 }
-.ProseMirror mark {
+.ProseMirror mark,
+.rich-content mark {
   border-radius: 0.2rem;
   padding: 0 0.1rem;
 }
-.ProseMirror code {
+.ProseMirror code,
+.rich-content code {
   background: rgba(127, 127, 127, 0.2);
   padding: 0.1rem 0.3rem;
   border-radius: 0.25rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-.ProseMirror pre {
+.ProseMirror pre,
+.rich-content pre {
   background: rgba(127, 127, 127, 0.15);
   padding: 0.75rem;
   border-radius: 0.5rem;
   overflow-x: auto;
 }
-.ProseMirror blockquote {
+.ProseMirror blockquote,
+.rich-content blockquote {
   border-left: 3px solid rgba(127, 127, 127, 0.4);
   padding-left: 1rem;
   color: rgba(127, 127, 127, 1);
+}
+.ProseMirror img,
+.rich-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.25rem;
+}
+/* Trim leading/trailing block margins so content sits flush in small nodes / note top. */
+.ProseMirror > :first-child,
+.rich-content > :first-child {
+  margin-top: 0;
+}
+.ProseMirror > :last-child,
+.rich-content > :last-child {
+  margin-bottom: 0;
 }

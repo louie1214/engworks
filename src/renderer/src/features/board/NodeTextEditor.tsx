@@ -5,7 +5,7 @@ import TextStyle from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
 import Highlight from '@tiptap/extension-highlight'
 import type { CSSProperties, ReactNode } from 'react'
-import type { CanvasNode } from '@shared/models'
+import type { CanvasAlign, CanvasNode } from '@shared/models'
 import { FontSize } from '../notes/FontSize'
 
 const TEXT_COLORS = ['#0f172a', '#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#ffffff']
@@ -17,10 +17,14 @@ const TEXT_COLORS = ['#0f172a', '#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c
 export function NodeTextEditor({
   node,
   baseStyle,
+  align,
+  onAlign,
   onDone
 }: {
   node: CanvasNode
   baseStyle: CSSProperties
+  align: CanvasAlign
+  onAlign: (align: CanvasAlign) => void
   onDone: (content: string, text: string) => void
 }): JSX.Element {
   const doneRef = useRef(false)
@@ -82,13 +86,19 @@ export function NodeTextEditor({
               title="Text color"
             />
           ))}
+          <span className="mx-0.5 h-4 w-px bg-neutral-200 dark:bg-neutral-600" />
+          <TBtn active={align === 'left'} onClick={() => onAlign('left')} title="Align left">
+            ⬅
+          </TBtn>
+          <TBtn active={align === 'center'} onClick={() => onAlign('center')} title="Align center">
+            ↔
+          </TBtn>
+          <TBtn active={align === 'right'} onClick={() => onAlign('right')} title="Align right">
+            ➡
+          </TBtn>
         </div>
       )}
-      <EditorContent
-        editor={editor}
-        style={baseStyle}
-        className="h-full w-full overflow-hidden p-2 [&_.ProseMirror]:min-h-full [&_.ProseMirror]:outline-none [&_p]:m-0"
-      />
+      <EditorContent editor={editor} style={baseStyle} className="h-full w-full overflow-hidden p-2" />
     </>
   )
 }
